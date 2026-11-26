@@ -1,0 +1,2720 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>宣道中學 - 無代碼編程闖關</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Fredoka -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-main: 'Noto Sans TC', 'Fredoka', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background: linear-gradient(145deg, #0b1f3a 0%, #13315c 45%, #1d4ed8 100%);
+      min-height: 100vh;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* 立體遊戲按鈕 */
+    .btn-3d {
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25) !important;
+    }
+
+    /* 執行中積木高亮 */
+    .block-executing {
+      box-shadow: 0 0 0 3px #facc15, 0 0 18px rgba(250, 204, 21, 0.85) !important;
+      transform: scale(1.02);
+      z-index: 10;
+    }
+
+    /* 彈窗進場動畫 */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.88) translateY(18px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-pop {
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 星星彈出動畫 */
+    @keyframes starPop {
+      0% { opacity: 0; transform: scale(0) rotate(-35deg); }
+      70% { opacity: 1; transform: scale(1.28) rotate(8deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    .star-pop {
+      animation: starPop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 自訂捲軸 */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(148, 163, 184, 0.15);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(30, 64, 175, 0.35);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(30, 64, 175, 0.55);
+    }
+
+    /* 榮譽證書底紋 */
+    .cert-bg {
+      background:
+        radial-gradient(circle at top right, rgba(250, 204, 21, 0.25), transparent 46%),
+        radial-gradient(circle at bottom left, rgba(56, 189, 248, 0.22), transparent 46%),
+        linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+    }
+
+    /* 遊戲畫布自適應 */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased overflow-x-hidden">
+
+  <!-- 全螢幕煙火彩帶畫布 -->
+  <canvas id="confettiCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-50"></canvas>
+
+  <!-- ==================== 1. 開場歡迎與角色選擇畫面 ==================== -->
+  <div id="welcomeScreen" class="fixed inset-0 z-40 overflow-y-auto bg-gradient-to-br from-[#0b1f3a] via-[#123363] to-[#1e40af] flex items-center justify-center p-3 sm:p-6">
+    <div class="modal-pop bg-white/95 backdrop-blur-lg border-4 border-amber-300/90 rounded-[2rem] max-w-3xl w-full p-5 sm:p-8 shadow-2xl my-auto">
+      <!-- 宣道中學校徽風格圖騰與標題 -->
+      <div class="flex flex-col items-center text-center mb-5">
+        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br from-[#0f294a] to-[#1d4ed8] border-4 border-amber-400 shadow-lg flex items-center justify-center mb-3 relative">
+          <!-- 宣道中學書院盾牌圖騰 SVG -->
+          <svg viewBox="0 0 80 80" class="w-16 h-16 sm:w-18 sm:h-18">
+            <path d="M40 6 L68 16 V40 C68 57 55 68 40 74 C25 68 12 57 12 40 V16 L40 6 Z" fill="#0F294A" stroke="#FBBF24" stroke-width="3"/>
+            <!-- 十字與書本光芒 -->
+            <line x1="40" y1="16" x2="40" y2="44" stroke="#FDE047" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="29" y1="26" x2="51" y2="26" stroke="#FDE047" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- 打開的書本與科技點 -->
+            <path d="M22 48 Q31 44 40 50 Q49 44 58 48 V57 Q49 53 40 59 Q31 53 22 57 Z" fill="#38BDF8"/>
+            <text x="40" y="70" text-anchor="middle" fill="#FDE047" font-size="9" font-weight="900" font-family="Fredoka, sans-serif">CAC · 1965</text>
+          </svg>
+          <span class="absolute -top-2 -right-2 bg-amber-400 text-[#0f294a] text-[10px] font-black px-2 py-0.5 rounded-full shadow">STEM</span>
+        </div>
+
+        <div class="inline-flex items-center gap-1.5 bg-blue-100 text-blue-900 border border-blue-200 px-3 py-1 rounded-full text-xs font-black tracking-wide mb-2">
+          <span>🏫</span>
+          <span>CHRISTIAN ALLIANCE COLLEGE · 宣道中學開放日體驗站</span>
+        </div>
+
+        <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-[#0f294a]">
+          宣道中學 - 無代碼編程闖關
+        </h1>
+        <p class="text-sm sm:text-base font-bold text-sky-700 mt-1">
+          宣中校園探索 × 運算思維大挑戰（4 大校園分區 · 20 個特色場地關卡）
+        </p>
+        <p class="text-xs text-slate-500 mt-1 italic">
+          校訓：「敬畏耶和華是智慧的開端，認識至聖者便是聰明。」
+        </p>
+      </div>
+
+      <!-- 4 款可愛機械人角色選擇 -->
+      <div class="mb-5">
+        <div class="text-sm font-black text-slate-700 mb-2 flex items-center justify-center gap-1.5">
+          <span>🤖</span>
+          <span>選擇你的宣中探索小特工角色</span>
+        </div>
+        <div id="avatarSelectorGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <!-- JS 動態生成 4 款角色卡片 -->
+        </div>
+      </div>
+
+      <!-- 暱稱輸入與模式按鈕 -->
+      <div class="bg-sky-50/90 border-2 border-sky-200 rounded-2xl p-4 mb-4">
+        <label for="welcomeNameInput" class="block text-xs sm:text-sm font-black text-[#0f294a] mb-1.5">
+          🏆 挑戰排行榜模式（輸入小學生暱稱或班別姓名）：
+        </label>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input id="welcomeNameInput" type="text" maxlength="16" placeholder="例如：陳小明 / 6A 編程小星" class="flex-1 bg-white border-2 border-sky-300 focus:border-blue-600 rounded-xl px-4 py-2.5 text-base font-bold text-slate-800 focus:outline-none" />
+          <button onclick="startGame('ranked')" class="btn-3d bg-gradient-to-r from-amber-400 to-amber-500 hover:brightness-105 text-[#0f294a] font-black px-6 py-3 rounded-xl text-base shadow-[0_4px_0_#b45309] flex items-center justify-center gap-1.5 shrink-0">
+            <span>🚀</span>
+            <span>挑戰排行榜出發！</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button onclick="startGame('quick')" class="btn-3d flex-1 min-w-[160px] bg-blue-600 hover:bg-blue-700 text-white font-black py-3 px-4 rounded-xl text-sm sm:text-base shadow-[0_4px_0_#1e3a8a] flex items-center justify-center gap-1.5">
+          <span>⚡</span>
+          <span>快速試玩模式</span>
+        </button>
+        <button onclick="openLeaderboardModal()" class="btn-3d flex-1 min-w-[160px] bg-[#0f294a] hover:bg-slate-800 text-amber-300 font-black py-3 px-4 rounded-xl text-sm sm:text-base shadow-[0_4px_0_#020617] flex items-center justify-center gap-1.5">
+          <span>🏅</span>
+          <span>查看校園總排行榜</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 主遊戲畫面容器 ==================== -->
+  <div id="appShell" class="hidden max-w-7xl mx-auto px-2.5 sm:px-4 py-2.5 sm:py-3.5 flex flex-col gap-3 min-h-screen">
+
+    <!-- 頂部校園導覽列 Header -->
+    <header class="bg-white/95 backdrop-blur-md border-2 border-amber-300/80 rounded-3xl shadow-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- 品牌與角色資訊 -->
+      <div class="flex items-center gap-2.5">
+        <button onclick="returnToWelcome()" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0f294a] to-blue-700 border-2 border-amber-400 flex items-center justify-center shadow text-2xl shrink-0 hover:scale-105 transition" title="返回首頁更換角色">
+          <span id="headerAvatarIcon">🤖</span>
+        </button>
+        <div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h1 class="text-base sm:text-lg font-black tracking-tight text-[#0f294a]">
+              宣道中學 - 無代碼編程闖關
+            </h1>
+            <span id="playerNameTag" class="text-[11px] font-black bg-sky-100 text-sky-900 border border-sky-200 px-2 py-0.5 rounded-full">
+              快速試玩特工
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-bold">宣中校園探索 × 運算思維大挑戰</p>
+        </div>
+      </div>
+
+      <!-- 數據儀表板：計時、連擊、總分、星數 -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <div class="bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-xl text-xs sm:text-sm font-black text-slate-700 flex items-center gap-1" title="本關計時 / 總耗時">
+          <span>⏱️</span>
+          <span id="levelTimerText">00:00</span>
+          <span class="text-slate-400 text-[10px] hidden sm:inline">/ <span id="totalTimerText">00:00</span></span>
+        </div>
+
+        <div class="bg-amber-50 border border-amber-300 px-2.5 py-1 rounded-xl text-xs sm:text-sm font-black text-amber-800 flex items-center gap-1" title="累積獲得星數">
+          <span>⭐</span>
+          <span id="totalStarsText">0/60</span>
+        </div>
+
+        <div class="bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-xl text-xs sm:text-sm font-black text-blue-900 flex items-center gap-1" title="總積分">
+          <span>💎</span>
+          <span id="totalScoreText">0</span>
+        </div>
+
+        <div id="comboPill" class="hidden bg-gradient-to-r from-orange-500 to-rose-500 text-white px-2.5 py-1 rounded-xl text-xs font-black shadow-sm flex items-center gap-1">
+          <span>🔥</span>
+          <span id="comboText">x2 連擊</span>
+        </div>
+      </div>
+
+      <!-- 工具列按鈕 -->
+      <div class="flex items-center gap-1.5 ml-auto lg:ml-0">
+        <button onclick="openLevelSelectModal()" class="btn-3d bg-blue-600 hover:bg-blue-700 text-white font-black px-3 py-1.5 rounded-xl text-xs sm:text-sm shadow-[0_3px_0_#1e3a8a] flex items-center gap-1">
+          <span>🗺️</span>
+          <span>20關選單</span>
+        </button>
+
+        <button onclick="openLeaderboardModal()" class="btn-3d bg-amber-400 hover:bg-amber-500 text-[#0f294a] font-black px-3 py-1.5 rounded-xl text-xs sm:text-sm shadow-[0_3px_0_#b45309] flex items-center gap-1">
+          <span>🏆</span>
+          <span class="hidden sm:inline">排行榜</span>
+        </button>
+
+        <button onclick="openCertificateModal()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-black px-2.5 py-1.5 rounded-xl text-xs sm:text-sm shadow-[0_3px_0_#047857] flex items-center gap-1" title="查看榮譽結業證書與勳章">
+          <span>🎓</span>
+          <span class="hidden xl:inline">證書</span>
+        </button>
+
+        <button onclick="openHintModal()" class="btn-3d bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 font-black px-2.5 py-1.5 rounded-xl text-xs sm:text-sm shadow-[0_3px_0_#7dd3fc]" title="關卡提示">
+          💡
+        </button>
+
+        <button id="bgmBtn" onclick="toggleBgm()" class="btn-3d w-9 h-9 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border border-indigo-200 rounded-xl text-sm font-black shadow-[0_3px_0_#a5b4fc]" title="開關 8-bit 背景音樂">
+          🎵
+        </button>
+
+        <button id="muteBtn" onclick="toggleMute()" class="btn-3d w-9 h-9 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl text-sm font-black shadow-[0_3px_0_#cbd5e1]" title="開關音效">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- 主雙欄遊戲區 -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 flex-1 items-start">
+
+      <!-- 左欄：宣道中學實景場地 + 6x6 Canvas 畫布 -->
+      <section class="lg:col-span-6 bg-white/95 backdrop-blur-md border-2 border-sky-200 rounded-3xl shadow-xl p-3.5 sm:p-4 flex flex-col gap-3">
+        <!-- 場地標題徽章與簡介 -->
+        <div class="rounded-2xl bg-gradient-to-r from-[#0f294a] to-[#1e3a8a] text-white p-3 sm:p-3.5 shadow-md">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2">
+              <span id="venueEmoji" class="text-2xl sm:text-3xl bg-white/15 w-10 h-10 rounded-xl flex items-center justify-center">💻</span>
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span id="chapterBadge" class="text-[10px] font-black bg-amber-400 text-[#0f294a] px-2 py-0.5 rounded-full">第一章：科技與創新區</span>
+                  <span id="levelNumBadge" class="text-xs font-black text-sky-300">Lv 1 / 20</span>
+                </div>
+                <h2 id="venueNameTitle" class="text-base sm:text-xl font-black tracking-wide text-white">
+                  電腦室
+                </h2>
+              </div>
+            </div>
+            <div class="bg-white/15 border border-white/25 px-3 py-1 rounded-xl text-xs sm:text-sm font-black flex items-center gap-1.5">
+              <span>剩餘星星</span>
+              <span id="starsLeftCount" class="text-amber-300 text-base">2</span>
+              <span>⭐</span>
+            </div>
+          </div>
+          <!-- 宣中校園小介紹 -->
+          <div class="bg-white/10 rounded-xl px-3 py-1.5 text-xs sm:text-sm text-sky-100 font-medium leading-snug flex items-start gap-1.5">
+            <span class="shrink-0">🏫</span>
+            <span id="venueIntroText">宣道中學配備現代化電腦室，讓同學學習編程與資訊科技，培育未來創科人才！</span>
+          </div>
+        </div>
+
+        <!-- 6x6 響應式 Canvas 地圖容器 -->
+        <div id="canvasWrapper" class="relative w-full max-w-[440px] mx-auto aspect-square rounded-3xl overflow-hidden shadow-inner border-4 border-[#0f294a]/20 bg-slate-900">
+          <canvas id="gameCanvas"></canvas>
+        </div>
+
+        <!-- 即時狀態橫幅 -->
+        <div id="statusBanner" class="rounded-2xl px-3.5 py-2.5 bg-sky-50 border border-sky-200 text-[#0f294a] flex items-center gap-2.5 transition-colors">
+          <span id="statusIcon" class="text-xl shrink-0">🎯</span>
+          <div id="statusText" class="text-xs sm:text-sm font-bold leading-snug">
+            任務目標：收集地圖上所有能量星！
+          </div>
+        </div>
+
+        <!-- 動態圖例提示 -->
+        <div id="legendRow" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-bold text-slate-500">
+          <span>⭐ 收集星星</span>
+          <span id="legendWall">💻 場地障礙</span>
+          <span>⚡ 障礙欄(跳躍)</span>
+          <span>🌊 裂縫(必跳)</span>
+          <span>🌀 傳送門</span>
+          <span>🟢開關➔🔴雷射</span>
+        </div>
+      </section>
+
+      <!-- 右欄：無代碼編程工作區 -->
+      <section class="lg:col-span-6 bg-white/95 backdrop-blur-md border-2 border-sky-200 rounded-3xl shadow-xl p-3.5 sm:p-4 flex flex-col gap-3">
+
+        <!-- 1. 可用指令積木箱 -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-1 mb-2">
+            <h3 class="text-sm sm:text-base font-black text-[#0f294a] flex items-center gap-1.5">
+              <span>🧩</span>
+              <span>指令積木箱</span>
+              <span class="text-xs font-medium text-slate-400">（輕點加入）</span>
+            </h3>
+            <span id="insertTargetBadge" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              加入位置：主程式
+            </span>
+          </div>
+          <div id="paletteContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <!-- JS 動態生成 -->
+          </div>
+        </div>
+
+        <!-- 2. 程式序列編輯區 -->
+        <div class="flex flex-col flex-1 min-h-[210px] max-h-[340px] lg:max-h-[385px]">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <h3 class="text-sm sm:text-base font-black text-[#0f294a] flex items-center gap-1.5">
+              <span>📜</span>
+              <span>我的程式序列</span>
+            </h3>
+            <div class="flex items-center gap-1.5">
+              <button id="backToMainBtn" onclick="selectLoopTarget(null)" class="hidden text-xs font-black bg-purple-100 hover:bg-purple-200 text-purple-800 px-2.5 py-1 rounded-xl border border-purple-300">
+                ✓ 回到主程式
+              </button>
+              <div id="parCounter" class="text-xs font-black bg-blue-50 text-blue-900 border border-blue-200 px-2.5 py-1 rounded-xl">
+                已用：0 ｜ 3星目標：≤ 3 塊
+              </div>
+            </div>
+          </div>
+
+          <div id="workspaceList" onclick="handleWorkspaceBgClick(event)" class="flex-1 bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl p-2.5 overflow-y-auto custom-scroll flex flex-col gap-1.5">
+            <!-- JS 渲染積木 -->
+          </div>
+        </div>
+
+        <!-- 3. 執行與除錯控制列 -->
+        <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 pt-1">
+          <button id="runBtn" onclick="toggleRunProgram()" class="btn-3d col-span-2 sm:col-span-5 py-3 px-3 rounded-2xl font-black text-sm sm:text-base text-white bg-gradient-to-r from-emerald-500 to-green-500 hover:brightness-105 shadow-[0_4px_0_#15803d] flex items-center justify-center gap-1.5">
+            <span id="runBtnIcon">▶</span>
+            <span id="runBtnText">執行程式</span>
+          </button>
+
+          <button id="stepBtn" onclick="runSingleStep()" class="btn-3d col-span-1 sm:col-span-3 py-3 px-2.5 rounded-2xl font-black text-xs sm:text-sm text-sky-900 bg-sky-100 hover:bg-sky-200 border border-sky-300 shadow-[0_4px_0_#38bdf8] flex items-center justify-center gap-1">
+            <span>👣</span>
+            <span>單步試跑</span>
+          </button>
+
+          <button id="resetBtn" onclick="resetRobotOnly()" class="btn-3d col-span-1 sm:col-span-2 py-3 px-2 rounded-2xl font-black text-xs sm:text-sm text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 shadow-[0_4px_0_#f59e0b] flex items-center justify-center gap-1">
+            <span>↺</span>
+            <span>重置</span>
+          </button>
+
+          <button id="clearBtn" onclick="clearWorkspace()" class="btn-3d col-span-1 sm:col-span-1 py-3 px-2 rounded-2xl font-black text-sm text-rose-800 bg-rose-100 hover:bg-rose-200 border border-rose-200 shadow-[0_4px_0_#fb7185] flex items-center justify-center" title="清空積木">
+            🗑️
+          </button>
+
+          <button id="speedBtn" onclick="toggleSpeed()" class="btn-3d col-span-1 sm:col-span-1 py-3 px-2 rounded-2xl font-black text-xs sm:text-sm text-blue-900 bg-blue-100 hover:bg-blue-200 border border-blue-200 shadow-[0_4px_0_#93c5fd] flex items-center justify-center" title="切換動畫速度">
+            1x
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== 彈窗：20 關校園選單 ==================== -->
+  <div id="levelSelectModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
+    <div class="modal-pop bg-white rounded-3xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl border-2 border-sky-200 my-auto max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3 shrink-0">
+        <div>
+          <h3 class="text-xl font-black text-[#0f294a] flex items-center gap-2">
+            <span>🗺️</span> 宣道中學校園闖關地圖（20 個場地）
+          </h3>
+          <p class="text-xs text-slate-500 font-bold">點選任意校園場地即可前往挑戰或示範！</p>
+        </div>
+        <button onclick="closeModal('levelSelectModal')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-black text-lg">×</button>
+      </div>
+      <div id="levelSelectContent" class="overflow-y-auto custom-scroll pr-1 flex flex-col gap-4">
+        <!-- JS 動態生成 4 大章節 × 5 關 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗：特工小提示 ==================== -->
+  <div id="hintModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
+    <div class="modal-pop bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-sky-300">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">💡</span>
+          <h3 class="text-xl font-black text-[#0f294a]">宣中小特工提示</h3>
+        </div>
+        <button onclick="closeModal('hintModal')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-lg">×</button>
+      </div>
+      <div id="hintContent" class="text-slate-700 text-sm sm:text-base leading-relaxed bg-sky-50 border border-sky-200 rounded-2xl p-4 mb-5 font-bold">
+      </div>
+      <button onclick="closeModal('hintModal')" class="btn-3d w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-base shadow-[0_4px_0_#1e3a8a]">
+        明白了，繼續闖關！
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗：過關慶祝 ==================== -->
+  <div id="winModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="modal-pop bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-amber-400 text-center">
+      <div id="winVenueTag" class="inline-block px-3 py-1 rounded-full bg-blue-100 text-blue-900 font-black text-xs mb-1.5">
+        Lv 1 · 電腦室 通關成功！
+      </div>
+      <h3 class="text-2xl sm:text-3xl font-black text-[#0f294a] mb-2">任務完成！🎉</h3>
+
+      <!-- 3 顆星評價 -->
+      <div id="winStarsRow" class="flex items-center justify-center gap-3 my-2 text-5xl"></div>
+
+      <!-- 得分明細 -->
+      <div id="winScoreBox" class="bg-amber-50 border border-amber-200 rounded-2xl p-3 mb-3 text-xs sm:text-sm font-bold text-amber-950 grid grid-cols-2 gap-1.5 text-left">
+      </div>
+
+      <!-- 運算思維解鎖 -->
+      <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 text-left mb-4">
+        <div class="text-[11px] font-black text-blue-700 uppercase tracking-wider mb-0.5">🧠 宣中 ICT 運算思維筆記</div>
+        <div id="winConceptTitle" class="font-black text-[#0f294a] text-sm sm:text-base mb-0.5"></div>
+        <p id="winConceptDesc" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+      </div>
+
+      <div class="flex gap-2.5">
+        <button onclick="retryCurrentLevel()" class="btn-3d flex-1 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm sm:text-base shadow-[0_4px_0_#cbd5e1]">
+          重玩刷高分
+        </button>
+        <button id="nextLevelBtn" onclick="goToNextLevel()" class="btn-3d flex-1 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-105 text-white font-black text-sm sm:text-base shadow-[0_4px_0_#1e3a8a]">
+          下一個場地 ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗：宣道中學特工榮譽榜 ==================== -->
+  <div id="leaderboardModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
+    <div class="modal-pop bg-white rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl border-4 border-amber-300 my-auto max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3 shrink-0">
+        <div>
+          <h3 class="text-xl sm:text-2xl font-black text-[#0f294a] flex items-center gap-2">
+            <span>🏆</span> 宣道中學特工榮譽榜
+          </h3>
+          <p id="lbSyncStatus" class="text-xs font-bold text-emerald-600">🟢 正在連線即時校園榜單...</p>
+        </div>
+        <button onclick="closeModal('leaderboardModal')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-black text-lg">×</button>
+      </div>
+
+      <!-- 上傳目前成績卡片 -->
+      <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3 mb-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="text-xs sm:text-sm font-bold text-[#0f294a]">
+          <div>我的目前成績：<span id="myLbSummary" class="text-blue-700 font-black">0 關 · 0⭐ · 0 分</span></div>
+          <div id="uploadFeedback" class="text-[11px] text-emerald-700 font-bold hidden"></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="lbNameInput" type="text" maxlength="16" placeholder="輸入暱稱上榜" class="w-32 sm:w-40 bg-white border border-blue-300 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold focus:outline-none" />
+          <button id="uploadScoreBtn" onclick="uploadMyScore()" class="btn-3d bg-gradient-to-r from-amber-400 to-amber-500 text-[#0f294a] font-black px-3.5 py-1.5 rounded-xl text-xs sm:text-sm shadow-[0_3px_0_#b45309]">
+            📤 上傳目前成績
+          </button>
+        </div>
+      </div>
+
+      <!-- 前三名頒獎台 -->
+      <div id="podiumContainer" class="grid grid-cols-3 gap-2 items-end mb-3 pt-2 shrink-0">
+        <!-- JS 渲染頒獎台 -->
+      </div>
+
+      <!-- 完整排行榜表格 -->
+      <div class="overflow-y-auto custom-scroll flex-1 border border-slate-200 rounded-2xl">
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="bg-[#0f294a] text-white sticky top-0">
+            <tr>
+              <th class="py-2 px-2.5 font-black">名次</th>
+              <th class="py-2 px-2.5 font-black">特工暱稱</th>
+              <th class="py-2 px-2 font-black text-center">通關</th>
+              <th class="py-2 px-2 font-black text-center">星數</th>
+              <th class="py-2 px-2.5 font-black text-right">總分</th>
+              <th class="py-2 px-2.5 font-black text-right hidden sm:table-cell">耗時</th>
+            </tr>
+          </thead>
+          <tbody id="lbTableBody" class="divide-y divide-slate-100 font-bold text-slate-700">
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗：宣道中學專屬榮譽結業證書 ==================== -->
+  <div id="certModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
+    <div class="modal-pop bg-white rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl border-2 border-amber-300 my-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-black text-[#0f294a] flex items-center gap-2">
+          <span>🎓</span> 宣道中學榮譽結業證書與校園勳章
+        </h3>
+        <button onclick="closeModal('certModal')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-black text-lg">×</button>
+      </div>
+
+      <!-- 姓名輸入 -->
+      <div class="mb-3 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2">
+        <label for="certNameInput" class="text-xs sm:text-sm font-black text-slate-600 shrink-0">學生姓名：</label>
+        <input id="certNameInput" type="text" maxlength="16" placeholder="輸入你的名字..." oninput="updateCertName()" class="w-full bg-transparent text-[#0f294a] font-black text-base focus:outline-none" />
+      </div>
+
+      <!-- 證書主體 -->
+      <div class="cert-bg relative rounded-3xl border-[6px] border-double border-amber-400 p-5 sm:p-6 text-center shadow-xl overflow-hidden">
+        <!-- 頂部校名 -->
+        <div class="inline-block px-3.5 py-1 rounded-full bg-[#0f294a] text-amber-300 text-xs font-black tracking-widest mb-2">
+          CHRISTIAN ALLIANCE COLLEGE · 宣道中學
+        </div>
+        <h2 class="text-xl sm:text-3xl font-black text-[#0f294a] tracking-wide">
+          宣道中學 - 無代碼編程闖關
+        </h2>
+        <div class="text-sm sm:text-base font-black text-amber-600 tracking-widest mb-3">
+          ★ 榮譽結業證書 ★
+        </div>
+
+        <p class="text-xs sm:text-sm font-bold text-slate-600">茲證明小特工</p>
+        <div id="certDisplayName" class="text-2xl sm:text-3xl font-black text-blue-800 border-b-2 border-dashed border-blue-300 inline-block px-8 pb-1 my-1.5">
+          宣中探索小特工
+        </div>
+        <p class="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed mb-3">
+          積極參與宣道中學校園探索與運算思維編程挑戰，<br class="hidden sm:inline" />
+          展現卓越邏輯推理、創意解難與自主學習精神！
+        </p>
+
+        <!-- 數據列 -->
+        <div class="grid grid-cols-3 gap-2 max-w-md mx-auto mb-4">
+          <div class="bg-blue-50 border border-blue-200 rounded-2xl py-2 px-1">
+            <div class="text-[10px] font-bold text-blue-700">通關 / 總星數</div>
+            <div id="certStarsDisplay" class="text-sm sm:text-base font-black text-[#0f294a]">0關 · 0/60⭐</div>
+          </div>
+          <div class="bg-amber-50 border border-amber-300 rounded-2xl py-2 px-1">
+            <div class="text-[10px] font-bold text-amber-700">榮譽總分</div>
+            <div id="certScoreDisplay" class="text-sm sm:text-base font-black text-amber-700">0 分</div>
+          </div>
+          <div class="bg-sky-50 border border-sky-200 rounded-2xl py-2 px-1">
+            <div class="text-[10px] font-bold text-sky-700">累積耗時</div>
+            <div id="certTimeDisplay" class="text-sm sm:text-base font-black text-sky-800">00:00</div>
+          </div>
+        </div>
+
+        <!-- 6 枚宣道中學校園成就勳章 -->
+        <div class="mb-4">
+          <div class="text-xs font-black text-slate-500 mb-2">🏅 宣中校園成就勳章（已解鎖 <span id="badgeCountText">0</span> / 6）</div>
+          <div id="certBadgesGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+            <!-- JS 渲染 6 枚勳章 -->
+          </div>
+        </div>
+
+        <!-- 底部日期與宣道中學電子印章 -->
+        <div class="flex items-center justify-between pt-2 border-t border-slate-200/80 text-left">
+          <div>
+            <div id="certRankDisplay" class="text-xs sm:text-sm font-black text-blue-900">稱號：宣中編程新星</div>
+            <div id="certDateDisplay" class="text-[11px] font-bold text-slate-400">頒發日期：2026 年 11 月 26 日</div>
+          </div>
+          <!-- 宣道中學 ICT & STEM 體驗日 電子圓印 SVG -->
+          <div class="w-20 h-20 -mt-6 -mr-1 rotate-[-12deg] opacity-90 shrink-0">
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+              <circle cx="50" cy="50" r="45" fill="rgba(220,38,38,0.06)" stroke="#dc2626" stroke-width="3.5" stroke-dasharray="4 2"/>
+              <circle cx="50" cy="50" r="37" fill="none" stroke="#dc2626" stroke-width="1.5"/>
+              <text x="50" y="34" text-anchor="middle" fill="#dc2626" font-size="11" font-weight="900">宣道中學</text>
+              <text x="50" y="51" text-anchor="middle" fill="#dc2626" font-size="10.5" font-weight="900">ICT &amp; STEM</text>
+              <text x="50" y="67" text-anchor="middle" fill="#dc2626" font-size="10" font-weight="900">體驗日認證</text>
+              <text x="50" y="81" text-anchor="middle" fill="#dc2626" font-size="10">★ ★ ★</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-center text-xs font-bold text-slate-500 mt-3 mb-3">
+        📸 歡迎小學生與家長拍下這張《宣道中學榮譽結業證書》留念！
+      </p>
+      <button onclick="closeModal('certModal')" class="btn-3d w-full py-3 rounded-2xl bg-[#0f294a] hover:bg-blue-900 text-amber-300 font-black text-base shadow-[0_4px_0_#020617]">
+        返回校園繼續探索
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 核心遊戲與 Firebase 模組腳本 ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* ============================================================
+     * 1. Firebase 即時同步排行榜（無網路或未設定時無縫降級至記憶體榜單）
+     * ============================================================ */
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'cac-coding-adventure';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let firebaseReady = false;
+
+    // 預設宣中體驗日示範榜單（離線降級或初始熱鬧氣氛使用）
+    let leaderboardData = [
+      { id: 'demo_1', name: '宣中創科星', avatarId: 'gold', cleared: 20, stars: 58, score: 26850, totalSec: 512 },
+      { id: 'demo_2', name: '屯門小編程師', avatarId: 'blue', cleared: 15, stars: 43, score: 18400, totalSec: 425 },
+      { id: 'demo_3', name: '熊貓博士迷', avatarId: 'panda', cleared: 10, stars: 29, score: 11900, totalSec: 298 },
+      { id: 'demo_4', name: '粉紅機甲王', avatarId: 'pink', cleared: 6, stars: 18, score: 7200, totalSec: 185 }
+    ];
+
+    async function initFirebaseLeaderboard() {
+      const statusEl = document.getElementById('lbSyncStatus');
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          throw new Error('Offline mode');
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // 嚴格遵守規則：先完成驗證再查詢
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) throw new Error('Auth failed');
+        firebaseReady = true;
+        statusEl.textContent = '🟢 已連線「宣道中學」即時雲端榮譽榜';
+        statusEl.className = 'text-xs font-bold text-emerald-600';
+
+        // 嚴格遵守路徑規則與簡單集合查詢（記憶體內排序）
+        const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'cac_leaderboard');
+        onSnapshot(
+          colRef,
+          (snapshot) => {
+            const docs = [];
+            snapshot.forEach((d) => {
+              const data = d.data();
+              if (data && typeof data.score === 'number') {
+                docs.push({ id: d.id, ...data });
+              }
+            });
+            if (docs.length > 0) {
+              leaderboardData = docs;
+            }
+            renderLeaderboardUI();
+          },
+          (err) => {
+            firebaseReady = false;
+            statusEl.textContent = '🟡 本機體驗榜單模式（離線安全運行中）';
+            statusEl.className = 'text-xs font-bold text-amber-600';
+            renderLeaderboardUI();
+          }
+        );
+      } catch (e) {
+        firebaseReady = false;
+        statusEl.textContent = '🟡 本機體驗榜單模式（即時記錄本場成績）';
+        statusEl.className = 'text-xs font-bold text-amber-600';
+        renderLeaderboardUI();
+      }
+    }
+
+    async function uploadScoreToBoard(entry) {
+      // 更新本機陣列確保即時顯示
+      const idx = leaderboardData.findIndex(x => x.id === entry.id);
+      if (idx >= 0) leaderboardData[idx] = entry;
+      else leaderboardData.push(entry);
+      renderLeaderboardUI();
+
+      if (firebaseReady && db && currentUser) {
+        try {
+          const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'cac_leaderboard', currentUser.uid);
+          await setDoc(docRef, {
+            name: entry.name,
+            avatarId: entry.avatarId,
+            cleared: entry.cleared,
+            stars: entry.stars,
+            score: entry.score,
+            totalSec: entry.totalSec,
+            updatedAt: Date.now()
+          });
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    /* ============================================================
+     * 2. Web Audio API 音效與 8-bit 輕快背景音樂引擎
+     * ============================================================ */
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmOn = false;
+        this.bgmTimer = null;
+        this.bgmStep = 0;
+        // 輕快活潑 8-bit 校園探險旋律（Hz）
+        this.melody = [
+          523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33,
+          523.25, 587.33, 659.25, 783.99, 659.25, 0,      587.33, 0,
+          698.46, 880.00, 783.99, 659.25, 587.33, 659.25, 523.25, 440.00,
+          523.25, 659.25, 587.33, 493.88, 523.25, 0,      392.00, 0
+        ];
+      }
+
+      init() {
+        if (!this.ctx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) this.ctx = new Ctx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      tone(freq, dur, type = 'sine', vol = 0.12, slideTo = null, delay = 0) {
+        if (this.muted || !freq) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        } catch (e) {}
+      }
+
+      pop() { this.tone(540, 0.08, 'sine', 0.13, 780); }
+      remove() { this.tone(360, 0.08, 'triangle', 0.11, 210); }
+      step() { this.tone(350, 0.09, 'sine', 0.12, 430); }
+      turn() { this.tone(480, 0.08, 'triangle', 0.10, 580); }
+      jump() { this.tone(290, 0.22, 'sine', 0.15, 800); }
+      check() { this.tone(640, 0.06, 'sine', 0.08, 700); }
+      portal() {
+        this.tone(440, 0.16, 'sine', 0.14, 980, 0);
+        this.tone(980, 0.16, 'triangle', 0.12, 520, 0.1);
+      }
+      switchOn() {
+        this.tone(587.33, 0.1, 'square', 0.09, null, 0);
+        this.tone(880, 0.16, 'square', 0.09, null, 0.08);
+      }
+      star() {
+        this.tone(880, 0.11, 'triangle', 0.15, null, 0);
+        this.tone(1318.5, 0.17, 'triangle', 0.16, null, 0.07);
+      }
+      error() {
+        this.tone(190, 0.16, 'sawtooth', 0.11, 115, 0);
+        this.tone(145, 0.20, 'sawtooth', 0.11, 95, 0.11);
+      }
+      win() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+          this.tone(n, i === 3 ? 0.42 : 0.13, 'triangle', 0.15, null, i * 0.1);
+        });
+      }
+
+      startBgm() {
+        if (this.bgmTimer) return;
+        this.bgmOn = true;
+        this.bgmTimer = setInterval(() => {
+          if (this.muted || !this.bgmOn) return;
+          const note = this.melody[this.bgmStep % this.melody.length];
+          if (note > 0) {
+            this.tone(note, 0.17, 'square', 0.032);
+          }
+          // 低音伴奏每 4 拍
+          if (this.bgmStep % 4 === 0) {
+            this.tone(196, 0.22, 'triangle', 0.04);
+          }
+          this.bgmStep++;
+        }, 220);
+      }
+
+      stopBgm() {
+        this.bgmOn = false;
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+    }
+
+    const sfx = new AudioEngine();
+
+    /* ============================================================
+     * 3. 角色外觀、積木定義、成就勳章與 20 個宣道中學校園關卡
+     * ============================================================ */
+    const AVATARS = [
+      { id: 'blue',  name: '藍星特工',     emoji: '🤖', primary: '#2563eb', secondary: '#38bdf8', visor: '#0f172a', eye: '#38bdf8', desc: '全能編程先鋒' },
+      { id: 'pink',  name: '創科粉紅機',   emoji: '👾', primary: '#ec4899', secondary: '#f472b6', visor: '#1e1b4b', eye: '#fde047', desc: '創意藝文達人' },
+      { id: 'gold',  name: 'STEM黃金忍者', emoji: '🥷', primary: '#d97706', secondary: '#facc15', visor: '#1c1917', eye: '#4ade80', desc: '極速闖關高手' },
+      { id: 'panda', name: '書院熊貓博士', emoji: '🐼', primary: '#334155', secondary: '#f8fafc', visor: '#0f172a', eye: '#38bdf8', desc: '智慧邏輯學者' }
+    ];
+
+    const BLOCK_DEFS = {
+      forward:          { type: 'forward',          label: '前進',               icon: '⬆️',   bg: 'bg-blue-600 hover:bg-blue-700',     badgeBg: 'bg-blue-600',    shadow: 'shadow-[0_4px_0_#1e3a8a]' },
+      left:             { type: 'left',             label: '左轉',               icon: '↩️',   bg: 'bg-emerald-500 hover:bg-emerald-600', badgeBg: 'bg-emerald-500', shadow: 'shadow-[0_4px_0_#047857]' },
+      right:            { type: 'right',            label: '右轉',               icon: '↪️',   bg: 'bg-teal-500 hover:bg-teal-600',     badgeBg: 'bg-teal-500',    shadow: 'shadow-[0_4px_0_#0f766e]' },
+      jump:             { type: 'jump',             label: '跳躍',               icon: '🦘',   bg: 'bg-orange-500 hover:bg-orange-600', badgeBg: 'bg-orange-500',  shadow: 'shadow-[0_4px_0_#c2410c]' },
+      loop:             { type: 'loop',             label: '重複 N 次',          icon: '🔁',   bg: 'bg-purple-600 hover:bg-purple-700', badgeBg: 'bg-purple-600',  shadow: 'shadow-[0_4px_0_#581c87]' },
+      if_blocked_right: { type: 'if_blocked_right', label: '若前方受阻則右轉',   icon: '🚧↪️', bg: 'bg-pink-500 hover:bg-pink-600',     badgeBg: 'bg-pink-500',    shadow: 'shadow-[0_4px_0_#9d174d]' },
+      if_blocked_left:  { type: 'if_blocked_left',  label: '若前方受阻則左轉',   icon: '🚧↩️', bg: 'bg-rose-500 hover:bg-rose-600',     badgeBg: 'bg-rose-500',    shadow: 'shadow-[0_4px_0_#9f1239]' }
+    };
+
+    const DIRS = [
+      { dr: -1, dc: 0, angle: 0 },
+      { dr: 0, dc: 1, angle: 90 },
+      { dr: 1, dc: 0, angle: 180 },
+      { dr: 0, dc: -1, angle: 270 }
+    ];
+
+    const CHAPTERS = [
+      { id: 1, name: '第一章：科技與創新區', range: [1, 5],   color: 'from-blue-600 to-cyan-500',   desc: '順序執行與跳躍基礎' },
+      { id: 2, name: '第二章：探索與藝文區', range: [6, 10],  color: 'from-purple-600 to-pink-500', desc: '迴圈魔法：重複 N 次' },
+      { id: 3, name: '第三章：校園生活與心靈區', range: [11, 15], color: 'from-emerald-600 to-teal-500', desc: '裂縫、傳送門與雷射開關' },
+      { id: 4, name: '第四章：終極宣中挑戰', range: [16, 20], color: 'from-amber-500 to-rose-600',  desc: 'AI 條件判斷與綜合迷宮' }
+    ];
+
+    const ACHIEVEMENTS = [
+      { id: 'ch1', name: '科技先鋒',       icon: '💻', desc: '完成第一章（Lv 1–5）', check: (p) => [1,2,3,4,5].every(id => p[id] > 0) },
+      { id: 'ch2', name: '藝文迴圈師',     icon: '🎨', desc: '完成第二章（Lv 6–10）', check: (p) => [6,7,8,9,10].every(id => p[id] > 0) },
+      { id: 'ch3', name: '傳送門大師',     icon: '🌀', desc: '完成第三章（Lv 11–15）', check: (p) => [11,12,13,14,15].every(id => p[id] > 0) },
+      { id: 'ch4', name: 'AI 邏輯智者',    icon: '🧠', desc: '完成第四章（Lv 16–19）', check: (p) => [16,17,18,19].every(id => p[id] > 0) },
+      { id: 'hall', name: '宣中大禮堂冠軍', icon: '🏆', desc: '征服第 20 關 宣中大禮堂', check: (p) => p[20] > 0 },
+      { id: 'star', name: '滿星完美特工',   icon: '🌟', desc: '累積獲得 30 顆以上星星', check: (p) => Object.values(p).reduce((a,b)=>a+b, 0) >= 30 }
+    ];
+
+    /* 20 個經數學 100% 驗證可解的宣道中學校園關卡 */
+    const LEVELS = [
+      // ==================== 第一章：科技與創新區 (Lv 1-5) ====================
+      {
+        id: 1, chapter: 1, venue: '電腦室', emoji: '💻', wallIcon: '🖥️',
+        theme: { bg: '#0c2340', floorA: '#eff6ff', floorB: '#dbeafe', wallA: '#334155', wallB: '#1e293b', accent: '#3b82f6' },
+        intro: '宣道中學電腦室配備高速電腦與編程教學軟件，是同學開啟 ICT 旅程的第一站！',
+        mission: '使用「前進」積木，直線收集 2 顆能量星！',
+        available: ['forward'],
+        start: { r: 3, c: 1, dir: 1 },
+        stars: [[3, 3], [3, 4]],
+        walls: [[2,1],[2,2],[2,3],[2,4],[4,1],[4,2],[4,3],[4,4]],
+        hurdles: [], pits: [], portals: [], switches: [], gates: [],
+        par: 3,
+        hint: '點選 3 次「前進」積木，再按綠色「執行程式」就能直達終點！',
+        conceptTitle: '順序執行（Sequence）',
+        conceptDesc: '電腦會嚴格按照你排列的順序，從上到下逐一執行指令。'
+      },
+      {
+        id: 2, chapter: 1, venue: '多媒體學習中心', emoji: '🎧', wallIcon: '🎧',
+        theme: { bg: '#1e1b4b', floorA: '#eef2ff', floorB: '#e0e7ff', wallA: '#4338ca', wallB: '#312e81', accent: '#6366f1' },
+        intro: '多媒體學習中心結合影音與互動數碼科技，培養同學跨媒體創作能力！',
+        mission: '結合「前進」與「左轉」，沿著 L 型通道收集星星！',
+        available: ['forward', 'left', 'right'],
+        start: { r: 4, c: 1, dir: 1 },
+        stars: [[4, 3], [2, 3]],
+        walls: [[3,1],[3,2],[4,4],[2,4],[1,3]],
+        hurdles: [], pits: [], portals: [], switches: [], gates: [],
+        par: 5,
+        hint: '先「前進」2 次到達第一顆星星，接著「左轉」朝上，再「前進」2 次即可過關！',
+        conceptTitle: '方向與路徑規劃（Pathfinding）',
+        conceptDesc: '想像自己站在小特工的位置，判斷應該左轉還是右轉，是空間思維的重要訓練！'
+      },
+      {
+        id: 3, chapter: 1, venue: 'DT 室', emoji: '🛠️', wallIcon: '🪚',
+        theme: { bg: '#451a03', floorA: '#fef3c7', floorB: '#fde68a', wallA: '#78350f', wallB: '#451a03', accent: '#f59e0b' },
+        intro: '設計與科技（DT）室擁有木工與雷射切割設備，讓同學親手把創意圖紙變成實物！',
+        mission: '前面有木工障礙欄 ⚡！用「跳躍」一次跨過 2 格並收集星星。',
+        available: ['forward', 'left', 'right', 'jump'],
+        start: { r: 3, c: 0, dir: 1 },
+        stars: [[3, 3], [3, 5]],
+        walls: [[2,0],[2,1],[2,2],[2,3],[2,4],[2,5],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5]],
+        hurdles: [[3, 2], [3, 4]], pits: [], portals: [], switches: [], gates: [],
+        par: 3,
+        hint: '「跳躍」會直接飛越前面 1 格落在第 2 格！試試：前進 → 跳躍 → 跳躍。',
+        conceptTitle: '距離估算（Spatial Estimation）',
+        conceptDesc: '善用「前進 1 格」與「跳躍 2 格」的差異，能用更少積木跨越障礙！'
+      },
+      {
+        id: 4, chapter: 1, venue: '創新科技中心', emoji: '🚀', wallIcon: '🤖',
+        theme: { bg: '#082f49', floorA: '#f0f9ff', floorB: '#e0f2fe', wallA: '#0369a1', wallB: '#0c4a6e', accent: '#0ea5e9' },
+        intro: '創新科技中心配備機械人、無人機與 AI 實驗套裝，是宣中 STEM 校隊的秘密基地！',
+        mission: '先向上跳過障礙，再轉彎衝刺收集第 2 顆星星！',
+        available: ['forward', 'left', 'right', 'jump'],
+        start: { r: 4, c: 1, dir: 0 },
+        stars: [[2, 1], [2, 4]],
+        walls: [[1,1],[1,2],[1,3],[1,4],[3,2],[3,3],[4,2],[4,3]],
+        hurdles: [[3, 1], [2, 3]], pits: [], portals: [], switches: [], gates: [],
+        par: 4,
+        hint: '小特工一開始朝上，直接「跳躍 → 右轉 → 前進 → 跳躍」只需 4 塊積木就能拿 3 顆星！',
+        conceptTitle: '動作組合（Action Chaining）',
+        conceptDesc: '把不同功能的指令串聯起來，就像把積木拼裝成一台強大的機械人！'
+      },
+      {
+        id: 5, chapter: 1, venue: '校園電視台', emoji: '🎥', wallIcon: '🎬',
+        theme: { bg: '#3b0764', floorA: '#faf5ff', floorB: '#f3e8ff', wallA: '#6b21a8', wallB: '#4c1d95', accent: '#a855f7' },
+        intro: '宣中校園電視台設有專業綠幕與錄影燈光，由同學自編自導自演精彩校園節目！',
+        mission: '第一章壓軸挑戰！避開攝影器材，靈活跳躍收集 3 顆星星！',
+        available: ['forward', 'left', 'right', 'jump'],
+        start: { r: 4, c: 0, dir: 1 },
+        stars: [[4, 2], [2, 2], [2, 5]],
+        walls: [[5,0],[5,1],[5,2],[1,2],[1,3],[1,4],[1,5],[3,3],[3,4]],
+        hurdles: [[4, 1], [3, 2], [2, 4]], pits: [], portals: [], switches: [], gates: [],
+        par: 6,
+        hint: '試試看這個節奏：跳躍 → 左轉 → 跳躍 → 右轉 → 前進 → 跳躍！',
+        conceptTitle: '問題拆解（Decomposition）',
+        conceptDesc: '將長路線拆分成「第一跳、往上跳、向右衝」三小段，複雜問題立刻變簡單！'
+      },
+
+      // ==================== 第二章：探索與藝文區 (Lv 6-10) ====================
+      {
+        id: 6, chapter: 2, venue: '圖書館', emoji: '📚', wallIcon: '📚',
+        theme: { bg: '#064e3b', floorA: '#ecfdf5', floorB: '#d1fae5', wallA: '#047857', wallB: '#065f46', accent: '#10b981' },
+        intro: '宣中圖書館藏書豐富、環境寧靜舒適，積極推動閱讀素養與自主學習文化！',
+        mission: '解鎖「重複 N 次」迴圈積木！用最少積木走完長長的書架走廊。',
+        available: ['forward', 'left', 'right', 'loop'],
+        start: { r: 2, c: 0, dir: 1 },
+        stars: [[2, 2], [2, 4], [2, 5]],
+        walls: [[1,0],[1,1],[1,2],[1,3],[1,4],[1,5],[3,0],[3,1],[3,2],[3,3],[3,4],[3,5]],
+        hurdles: [], pits: [], portals: [], switches: [], gates: [],
+        par: 2,
+        hint: '加入 1 塊「重複 5 次」，然後在紫色框內放入 1 塊「前進」，總共只需 2 塊積木！',
+        conceptTitle: '迴圈魔法（Loop）',
+        conceptDesc: '重複做相同動作時，使用迴圈能大幅減少程式碼，這正是程式設計師的偷懶秘訣！'
+      },
+      {
+        id: 7, chapter: 2, venue: '科學實驗室', emoji: '🔬', wallIcon: '🧪',
+        theme: { bg: '#0f172a', floorA: '#ecfeff', floorB: '#cffafe', wallA: '#0e7490', wallB: '#155e75', accent: '#06b6d4' },
+        intro: '科學實驗室備有顯微鏡與先進感測儀器，讓同學透過動手實驗探索自然奧秘！',
+        mission: '星星排成階梯形狀！找出重複的規律，放進「重複 3 次」積木裡！',
+        available: ['forward', 'left', 'right', 'loop'],
+        start: { r: 4, c: 1, dir: 1 },
+        stars: [[3, 2], [2, 3], [1, 4]],
+        walls: [[4,3],[3,4],[2,5],[3,1],[2,2],[1,3]],
+        hurdles: [], pits: [], portals: [], switches: [], gates: [],
+        par: 5,
+        hint: '爬一階的規律是「前進 → 左轉 → 前進 → 右轉」，把它放進「重複 3 次」裡面就對了！',
+        conceptTitle: '規律識別（Pattern Recognition）',
+        conceptDesc: '觀察地圖中重複出現的階梯形狀，提煉出固定步驟，是運算思維的核心能力！'
+      },
+      {
+        id: 8, chapter: 2, venue: '美術室', emoji: '🎨', wallIcon: '🎨',
+        theme: { bg: '#831843', floorA: '#fdf2f8', floorB: '#fce7f3', wallA: '#be185d', wallB: '#831843', accent: '#ec4899' },
+        intro: '寬敞明亮的美術室充滿學生畫作與陶藝作品，讓同學盡情揮灑藝術創意！',
+        mission: '繞著中央畫展區走一個大方框，用 1 個迴圈收集 3 個轉角的星星！',
+        available: ['forward', 'left', 'right', 'loop'],
+        start: { r: 1, c: 1, dir: 1 },
+        stars: [[1, 4], [4, 4], [4, 1]],
+        walls: [[2,2],[2,3],[3,2],[3,3]],
+        hurdles: [], pits: [], portals: [], switches: [], gates: [],
+        par: 5,
+        hint: '每一條邊都是「前進、前進、前進、右轉」，把這 4 個指令放進「重複 3 次」吧！',
+        conceptTitle: '幾何迴圈（Geometric Loop）',
+        conceptDesc: '正方形的四條邊長度與轉角相同，用迴圈就能輕鬆畫出工整的幾何路線！'
+      },
+      {
+        id: 9, chapter: 2, venue: '音樂室', emoji: '🎵', wallIcon: '🎹',
+        theme: { bg: '#312e81', floorA: '#eef2ff', floorB: '#e0e7ff', wallA: '#4f46e5', wallB: '#3730a3', accent: '#818cf8' },
+        intro: '音樂室配備鋼琴與中西樂器，宣中合唱團與管弦樂團常在這裡排練美妙樂章！',
+        mission: '跟著節拍跳躍！用兩個迴圈配合轉彎，一口氣收集 4 顆音符星！',
+        available: ['forward', 'left', 'right', 'jump', 'loop'],
+        start: { r: 5, c: 1, dir: 0 },
+        stars: [[3, 1], [1, 1], [1, 3], [1, 5]],
+        walls: [[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[3,3],[4,3],[5,3],[3,4],[4,4]],
+        hurdles: [[4, 1], [2, 1], [1, 2], [1, 4]], pits: [], portals: [], switches: [], gates: [],
+        par: 5,
+        hint: '先「重複 2 次【跳躍】」，點擊空白處回到主程式加「右轉」，再「重複 2 次【跳躍】」！',
+        conceptTitle: '多段迴圈串接（Sequential Loops）',
+        conceptDesc: '將多個獨立的迴圈依序排列，就能像音樂樂句一樣組合成流暢的長程式！'
+      },
+      {
+        id: 10, chapter: 2, venue: '家政室', emoji: '🧁', wallIcon: '🧁',
+        theme: { bg: '#7c2d12', floorA: '#fff7ed', floorB: '#ffedd5', wallA: '#c2410c', wallB: '#9a3412', accent: '#fb923c' },
+        intro: '家政室設有完善烹飪爐具與烘焙設備，同學在這裡學習營養知識與烹飪技巧！',
+        mission: '每條走廊都有一個障礙欄，找出「跳躍＋前進＋轉彎」的烘焙節奏！',
+        available: ['forward', 'left', 'right', 'jump', 'loop'],
+        start: { r: 1, c: 1, dir: 1 },
+        stars: [[1, 4], [4, 4], [4, 1]],
+        walls: [[2,2],[2,3],[3,2],[3,3],[0,0],[0,5],[5,0],[5,5]],
+        hurdles: [[1, 2], [2, 4], [4, 3]], pits: [], portals: [], switches: [], gates: [],
+        par: 4,
+        hint: '在「重複 3 次」裡面放入「跳躍 → 前進 → 右轉」，就能優雅繞行三條邊拿滿 3 顆星！',
+        conceptTitle: '複合迴圈（Compound Loop）',
+        conceptDesc: '在同一個迴圈裡混合「跳躍、前進與轉彎」，短短 4 塊積木就能完成複雜任務！'
+      },
+
+      // ==================== 第三章：校園生活與心靈區 (Lv 11-15) ====================
+      {
+        id: 11, chapter: 3, venue: '心靈空間', emoji: '🪴', wallIcon: '🪴',
+        theme: { bg: '#064e3b', floorA: '#f0fdf4', floorB: '#dcfce7', wallA: '#15803d', wallB: '#166534', accent: '#22c55e' },
+        intro: '心靈空間是宣中溫馨寧靜的角落，綠植環繞，讓同學在課餘沉澱思緒、彼此關愛！',
+        mission: '全新機關：發光水域裂縫 🌊！踩進去會滑倒，必須用「跳躍」飛越喔！',
+        available: ['forward', 'left', 'right', 'jump', 'loop'],
+        start: { r: 4, c: 1, dir: 0 },
+        stars: [[2, 1], [1, 3], [3, 4]],
+        walls: [[0,1],[0,2],[0,3],[0,4],[2,2],[2,3],[3,2],[3,3]],
+        hurdles: [], pits: [[3, 1], [1, 2], [2, 4]], portals: [], switches: [], gates: [],
+        par: 5,
+        hint: '試試「重複 2 次【跳躍 → 前進 → 右轉】」，回到主程式最後再加 1 個「跳躍」！',
+        conceptTitle: '風險避讓與邊界條件',
+        conceptDesc: '程式設計必須避開危險區域（水域裂縫），精準預測每一步的落點！'
+      },
+      {
+        id: 12, chapter: 3, venue: '學生會室', emoji: '🏛️', wallIcon: '📋',
+        theme: { bg: '#1e3a8a', floorA: '#eff6ff', floorB: '#dbeafe', wallA: '#1d4ed8', wallB: '#1e40af', accent: '#38bdf8' },
+        intro: '學生會室是學生領袖籌備全校活動的大本營，培養服務人群與團隊合作精神！',
+        mission: '全新機關：藍色傳送門 🌀！走進傳送門會瞬間移動到配對出口，快試試看！',
+        available: ['forward', 'left', 'right', 'loop'],
+        start: { r: 4, c: 1, dir: 1 },
+        stars: [[4, 2], [1, 3], [1, 4]],
+        walls: [[2,0],[2,1],[2,2],[2,3],[2,4],[2,5],[3,0],[3,1],[3,2],[3,3],[3,4],[3,5]],
+        hurdles: [], pits: [], portals: [{ a: [4, 3], b: [1, 1], color: 'blue' }], switches: [], gates: [],
+        par: 2,
+        hint: '傳送後小特工會保持原本朝向（向右）！只需「重複 5 次【前進】」共 2 塊積木就能神奇過關！',
+        conceptTitle: '狀態跳轉（State Jump）',
+        conceptDesc: '傳送門就像程式裡的函式跳轉，能瞬間跨越阻隔到達另一個區域繼續執行！'
+      },
+      {
+        id: 13, chapter: 3, venue: '學生活動中心', emoji: '🎯', wallIcon: '🎲',
+        theme: { bg: '#4c1d95', floorA: '#f5f3ff', floorB: '#ede9fe', wallA: '#6d28d9', wallB: '#5b21b6', accent: '#a78bfa' },
+        intro: '學生活動中心是課外活動、學會聚會與互動遊戲的歡樂空間，充滿青春活力！',
+        mission: '全新機關：綠色開關 🟢 與紅色雷射閘門 🔴！先踩下開關解除雷射再取星！',
+        available: ['forward', 'left', 'right', 'loop'],
+        start: { r: 4, c: 1, dir: 0 },
+        stars: [[2, 4], [2, 5]],
+        walls: [[1,0],[1,1],[1,2],[1,3],[1,4],[1,5],[3,2],[3,3],[3,4],[3,5],[4,3],[5,3]],
+        hurdles: [], pits: [], portals: [], switches: [[2, 1]], gates: [[2, 3]],
+        par: 5,
+        hint: '先「前進、前進」踩下綠色開關關閉雷射，接著「右轉」，再用「重複 4 次【前進】」衝過去！',
+        conceptTitle: '事件觸發（Event Trigger）',
+        conceptDesc: '踩下開關觸發雷射關閉，這就是互動程式中常見的「事件驅動」機制！'
+      },
+      {
+        id: 14, chapter: 3, venue: '英語角', emoji: '🔤', wallIcon: '🗣️',
+        theme: { bg: '#0c4a6e', floorA: '#f0f9ff', floorB: '#e0f2fe', wallA: '#0284c7', wallB: '#0369a1', accent: '#38bdf8' },
+        intro: '英語角（English Corner）由外籍老師與英文大使帶領，在輕鬆遊戲中提升英語自信！',
+        mission: '雙重傳送門登場（藍門＋紫門）！只需一個超精簡迴圈就能連過三條通道！',
+        available: ['forward', 'left', 'right', 'loop'],
+        start: { r: 5, c: 1, dir: 0 },
+        stars: [[4, 1], [4, 3], [4, 5]],
+        walls: [[2,0],[2,1],[2,2],[2,3],[2,4],[2,5],[3,2],[4,2],[5,2],[3,4],[4,4],[5,4]],
+        hurdles: [], pits: [],
+        portals: [
+          { a: [3, 1], b: [5, 3], color: 'blue' },
+          { a: [3, 3], b: [5, 5], color: 'purple' }
+        ],
+        switches: [], gates: [],
+        par: 2,
+        hint: '兩組傳送門已經幫你接好路線了！試試看只用「重複 5 次【前進】」會發生什麼奇蹟！',
+        conceptTitle: '抽象化思維（Abstraction）',
+        conceptDesc: '看穿複雜地形背後的本質，其實只是一條連續向前的直線！'
+      },
+      {
+        id: 15, chapter: 3, venue: '有蓋操場', emoji: '🏀', wallIcon: '🏀',
+        theme: { bg: '#7c2d12', floorA: '#fffbeb', floorB: '#fef3c7', wallA: '#b45309', wallB: '#92400e', accent: '#f59e0b' },
+        intro: '有蓋操場風雨不改，是同學小息打球、社際比賽與早會集隊的熱血場地！',
+        mission: '第三章綜合考驗！依序完成「跳躍裂縫 → 踩開關 → 進傳送門 → 穿過雷射門」！',
+        available: ['forward', 'left', 'right', 'jump', 'loop'],
+        start: { r: 5, c: 0, dir: 1 },
+        stars: [[1, 2], [1, 4], [1, 5]],
+        walls: [[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[2,0],[2,1],[2,2],[2,3],[2,4],[2,5],[3,0],[3,1],[3,2],[3,3],[3,4],[3,5],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5]],
+        hurdles: [], pits: [[5, 1]],
+        portals: [{ a: [5, 3], b: [1, 1], color: 'blue' }],
+        switches: [[5, 2]], gates: [[1, 3]],
+        par: 3,
+        hint: '先「跳躍」跨過裂縫剛好踩中綠色開關，再用「重複 5 次【前進】」穿過傳送門直取 3 星！',
+        conceptTitle: '系統整合（System Integration）',
+        conceptDesc: '將跳躍、開關與傳送門完美銜接，就像設計一套完整的校園智能系統！'
+      },
+
+      // ==================== 第四章：終極宣中挑戰 (Lv 16-20) ====================
+      {
+        id: 16, chapter: 4, venue: 'STEM 天台花園', emoji: '🌿', wallIcon: '🌱',
+        theme: { bg: '#14532d', floorA: '#f0fdf4', floorB: '#dcfce7', wallA: '#166534', wallB: '#14532d', accent: '#4ade80' },
+        intro: '天台花園結合環保水耕種植與太陽能 STEM 裝置，推廣綠色永續校園生活！',
+        mission: '解鎖 AI 條件積木「若前方受阻則右轉」！讓小特工自己感應牆壁自動巡航！',
+        available: ['forward', 'left', 'right', 'loop', 'if_blocked_right'],
+        start: { r: 1, c: 1, dir: 1 },
+        stars: [[1, 4], [4, 4], [4, 1]],
+        walls: [
+          [0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],
+          [1,0],[2,0],[3,0],[4,0],[1,5],[2,5],[3,5],[4,5],[2,2],[2,3],[3,2],[3,3]
+        ],
+        hurdles: [], pits: [], portals: [], switches: [], gates: [],
+        par: 3,
+        hint: '只需 3 塊積木！加入「重複 9 次」，裡面放「若前方受阻則右轉」和「前進」即可自動通關！',
+        conceptTitle: '條件判斷（If-Then Conditionals）',
+        conceptDesc: '加上條件判斷後，程式能主動偵測環境並做出決策，這是 AI 與自動駕駛的基礎！'
+      },
+      {
+        id: 17, chapter: 4, venue: '體適能室', emoji: '🏃', wallIcon: '🏋️',
+        theme: { bg: '#7f1d1d', floorA: '#fef2f2', floorB: '#fee2e2', wallA: '#b91c1c', wallB: '#991b1b', accent: '#f87171' },
+        intro: '體適能室備有專業健身與運動科學器材，幫助同學鍛鍊強健體魄、全人發展！',
+        mission: '這次要逆時針跑圈！使用「若前方受阻則左轉」配合迴圈完成體能挑戰！',
+        available: ['forward', 'left', 'right', 'loop', 'if_blocked_right', 'if_blocked_left'],
+        start: { r: 4, c: 1, dir: 1 },
+        stars: [[4, 4], [1, 4], [1, 1]],
+        walls: [
+          [0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],
+          [1,0],[2,0],[3,0],[4,0],[1,5],[2,5],[3,5],[4,5],[2,2],[2,3],[3,2],[3,3]
+        ],
+        hurdles: [], pits: [], portals: [], switches: [], gates: [],
+        par: 3,
+        hint: '在「重複 9 次」內放入「若前方受阻則左轉」和「前進」，小特工就會逆時針跑完全場！',
+        conceptTitle: '逆向邏輯思考',
+        conceptDesc: '依據賽道方向靈活選擇「右轉感應」或「左轉感應」，讓演算法更貼合場景需求！'
+      },
+      {
+        id: 18, chapter: 4, venue: '演講廳', emoji: '🎤', wallIcon: '🪑',
+        theme: { bg: '#1e1b4b', floorA: '#eef2ff', floorB: '#e0e7ff', wallA: '#3730a3', wallB: '#312e81', accent: '#6366f1' },
+        intro: '演講廳舉辦專題講座、辯論比賽與學術分享，啟發宣中同學的思辨與演說才華！',
+        mission: 'AI 感應結合傳送門！讓小特工穿過藍色傳送門後繼續自動轉彎找星星！',
+        available: ['forward', 'left', 'right', 'loop', 'if_blocked_right', 'if_blocked_left'],
+        start: { r: 1, c: 1, dir: 1 },
+        stars: [[1, 3], [4, 2], [4, 1]],
+        walls: [
+          [0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],
+          [1,0],[2,0],[3,0],[4,0],[1,5],[2,5],[3,5],[4,5],
+          [2,1],[2,2],[2,3],[3,1],[3,2],[3,3],[3,4]
+        ],
+        hurdles: [], pits: [], portals: [{ a: [2, 4], b: [4, 4], color: 'blue' }], switches: [], gates: [],
+        par: 3,
+        hint: '同樣只需 3 塊積木！「重複 8 次【若前方受阻則右轉 → 前進】」，看看傳送後的自動轉彎！',
+        conceptTitle: '智慧尋路（Smart Navigation）',
+        conceptDesc: '即使空間被傳送門分割，只要感應規則正確，小特工依然能自信找到出口！'
+      },
+      {
+        id: 19, chapter: 4, venue: '創客空間', emoji: '⚙️', wallIcon: '⚙️',
+        theme: { bg: '#0f172a', floorA: '#f8fafc', floorB: '#e2e8f0', wallA: '#334155', wallB: '#1e293b', accent: '#38bdf8' },
+        intro: '創客空間（Maker Space）配備 3D 打印機與電子元件，鼓勵同學動手實踐發明夢！',
+        mission: 'AI 感應結合雷射開關！順時針巡邏踩下角落開關，打開最後的雷射閘門！',
+        available: ['forward', 'left', 'right', 'loop', 'if_blocked_right', 'if_blocked_left'],
+        start: { r: 1, c: 1, dir: 1 },
+        stars: [[2, 4], [4, 3], [4, 1]],
+        walls: [
+          [0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],
+          [1,0],[2,0],[3,0],[4,0],[1,5],[2,5],[3,5],[4,5],[2,2],[2,3],[3,2],[3,3]
+        ],
+        hurdles: [], pits: [], portals: [], switches: [[1, 4]], gates: [[4, 2]],
+        par: 3,
+        hint: '右上角有綠色開關！用「重複 9 次【若前方受阻則右轉 → 前進】」，踩下開關後雷射就會自動打開！',
+        conceptTitle: '動態環境適應',
+        conceptDesc: '程式執行過程中環境狀態（雷射開關）會改變，精妙的邏輯能讓一切順理成章！'
+      },
+      {
+        id: 20, chapter: 4, venue: '宣中大禮堂', emoji: '🎭', wallIcon: '🌟',
+        theme: { bg: '#172554', floorA: '#fefce8', floorB: '#fef9c3', wallA: '#1e3a8a', wallB: '#0f294a', accent: '#facc15' },
+        intro: '莊嚴宏偉的宣中大禮堂見證每屆畢業典禮、音樂會與頒獎禮，歡迎登上舞台奪冠！',
+        mission: '終極壓軸！融合「跳躍裂縫、踩開關、藍色傳送門、解除雷射與 AI 左轉巡航」，登上冠軍舞台！',
+        available: ['forward', 'left', 'right', 'jump', 'loop', 'if_blocked_right', 'if_blocked_left'],
+        start: { r: 4, c: 1, dir: 1 },
+        stars: [[1, 4], [1, 3], [1, 1]],
+        walls: [
+          [0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],
+          [1,0],[2,0],[3,0],[4,0],[1,5],[2,5],[3,5],[4,5],
+          [2,1],[2,2],[2,3],[3,1],[3,2],[3,3],[3,4]
+        ],
+        hurdles: [], pits: [[4, 2]],
+        portals: [{ a: [4, 4], b: [2, 4], color: 'blue' }],
+        switches: [[4, 3]], gates: [[1, 2]],
+        par: 5,
+        hint: '終極秘笈（5塊積木）：「跳躍」踩開關 → 「前進」進傳送門 → 「重複 4 次【若前方受阻則左轉 → 前進】」登上冠軍舞台！',
+        conceptTitle: '全能運算思維大師（Master Coder）',
+        conceptDesc: '你已掌握順序、跳躍、迴圈、機關觸發與 AI 條件判斷五大核心技能，歡迎加入宣道中學大家庭！'
+      }
+    ];
+
+    /* ============================================================
+     * 4. 遊戲狀態管理（全記憶體狀態 + 即時 Firebase 同步）
+     * ============================================================ */
+    const state = {
+      mode: 'quick', // 'ranked' | 'quick'
+      playerName: '宣中探索小特工',
+      avatarId: 'blue',
+      levelIdx: 0,
+      program: [],
+      activeLoopId: null,
+      robot: { r: 3, c: 1, dir: 1, drawX: 1, drawY: 3, drawAngle: 90, jumpArc: 0, bumpOffset: 0 },
+      collectedStars: new Set(),
+      gatesOpen: false,
+      isRunning: false,
+      stopRequested: false,
+      speedMultiplier: 1,
+      executingBlockId: null,
+      // 單步試跑狀態
+      stepQueue: null,
+      stepIndex: 0,
+      // 計時與計分
+      levelStartMs: Date.now(),
+      levelElapsedSec: 0,
+      totalElapsedSec: 0,
+      timerHandle: null,
+      combo: 0,
+      hadErrorThisLevel: false,
+      progressStars: {}, // { 1: 3, ... }
+      progressScores: {}, // { 1: 1200, ... }
+      sessionUid: 'guest_' + Math.random().toString(36).slice(2, 9)
+    };
+
+    let uidCounter = 1;
+    function nextId() { return 'blk_' + (uidCounter++); }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getTotalStars() {
+      return Object.values(state.progressStars).reduce((a, b) => a + b, 0);
+    }
+
+    function getClearedCount() {
+      return Object.values(state.progressStars).filter(v => v > 0).length;
+    }
+
+    function getTotalScore() {
+      return Object.values(state.progressScores).reduce((a, b) => a + b, 0);
+    }
+
+    function getCurrentAvatar() {
+      return AVATARS.find(a => a.id === state.avatarId) || AVATARS[0];
+    }
+
+    /* ============================================================
+     * 5. Canvas 6x6 實景地圖與粒子特效渲染引擎
+     * ============================================================ */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let animTime = 0;
+
+    function resizeGameCanvas() {
+      const wrap = document.getElementById('canvasWrapper');
+      if (!wrap) return;
+      const rect = wrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const size = Math.max(240, Math.floor(rect.width));
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeGameCanvas);
+
+    function spawnParticles(gridR, gridC, color, count = 18, speed = 3.5) {
+      const wrap = document.getElementById('canvasWrapper');
+      const size = wrap ? wrap.getBoundingClientRect().width : 400;
+      const cell = (size - 20) / 6;
+      const cx = 10 + (gridC + 0.5) * cell;
+      const cy = 10 + (gridR + 0.5) * cell;
+
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const spd = (0.4 + Math.random() * 0.9) * speed;
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          r: 2.5 + Math.random() * 3.5,
+          color,
+          life: 1
+        });
+      }
+    }
+
+    function roundRectPath(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    function drawStarShape(c, cx, cy, spikes, outerR, innerR) {
+      let rot = (Math.PI / 2) * 3;
+      const step = Math.PI / spikes;
+      c.beginPath();
+      c.moveTo(cx, cy - outerR);
+      for (let i = 0; i < spikes; i++) {
+        c.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+        rot += step;
+        c.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+        rot += step;
+      }
+      c.closePath();
+    }
+
+    function renderGameCanvasLoop(ts) {
+      animTime = ts * 0.001;
+      const wrap = document.getElementById('canvasWrapper');
+      if (wrap && !document.getElementById('appShell').classList.contains('hidden')) {
+        const size = wrap.getBoundingClientRect().width;
+        if (size > 0) {
+          drawBoard(size);
+        }
+      }
+      requestAnimationFrame(renderGameCanvasLoop);
+    }
+
+    function drawBoard(size) {
+      const lvl = LEVELS[state.levelIdx];
+      const th = lvl.theme;
+      const pad = 10;
+      const gap = 5;
+      const cell = (size - pad * 2 - gap * 5) / 6;
+
+      // 背景
+      ctx.fillStyle = th.bg;
+      ctx.fillRect(0, 0, size, size);
+
+      const wallSet = new Set(lvl.walls.map(([r, c]) => `${r},${c}`));
+      const hurdleSet = new Set(lvl.hurdles.map(([r, c]) => `${r},${c}`));
+      const pitSet = new Set(lvl.pits.map(([r, c]) => `${r},${c}`));
+      const switchSet = new Set(lvl.switches.map(([r, c]) => `${r},${c}`));
+      const gateSet = new Set(lvl.gates.map(([r, c]) => `${r},${c}`));
+      const starSet = new Set(lvl.stars.map(([r, c]) => `${r},${c}`));
+
+      // 繪製 6x6 格子
+      for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 6; c++) {
+          const x = pad + c * (cell + gap);
+          const y = pad + r * (cell + gap);
+          const key = `${r},${c}`;
+
+          if (wallSet.has(key)) {
+            // 場地專屬障礙物方塊
+            const grad = ctx.createLinearGradient(x, y, x, y + cell);
+            grad.addColorStop(0, th.wallA);
+            grad.addColorStop(1, th.wallB);
+            roundRectPath(ctx, x, y, cell, cell, 10);
+            ctx.fillStyle = grad;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // 場地特色圖示
+            ctx.font = `${Math.floor(cell * 0.46)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(lvl.wallIcon, x + cell / 2, y + cell / 2 + 1);
+          } else if (pitSet.has(key)) {
+            // 發光水域 / 能量裂縫（必跳）
+            roundRectPath(ctx, x, y, cell, cell, 10);
+            ctx.fillStyle = '#082f49';
+            ctx.fill();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 動態水波光暈
+            const pulse = 0.5 + 0.5 * Math.sin(animTime * 4 + r + c);
+            ctx.fillStyle = `rgba(56, 189, 248, ${0.22 + pulse * 0.25})`;
+            roundRectPath(ctx, x + 4, y + 4, cell - 8, cell - 8, 7);
+            ctx.fill();
+
+            ctx.font = `${Math.floor(cell * 0.44)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🌊', x + cell / 2, y + cell / 2 + Math.sin(animTime * 5 + c) * 2);
+          } else {
+            // 一般地板
+            roundRectPath(ctx, x, y, cell, cell, 10);
+            ctx.fillStyle = (r + c) % 2 === 0 ? th.floorA : th.floorB;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(15, 41, 74, 0.08)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // 起點標記
+            if (lvl.start.r === r && lvl.start.c === c) {
+              ctx.fillStyle = th.accent;
+              ctx.globalAlpha = 0.22;
+              roundRectPath(ctx, x + 4, y + 4, cell - 8, cell - 8, 7);
+              ctx.fill();
+              ctx.globalAlpha = 1;
+              ctx.fillStyle = '#1e3a8a';
+              ctx.font = `900 ${Math.max(8, Math.floor(cell * 0.17))}px Fredoka, sans-serif`;
+              ctx.textAlign = 'right';
+              ctx.textBaseline = 'bottom';
+              ctx.fillText('START', x + cell - 4, y + cell - 3);
+            }
+
+            // 低矮障礙欄（可跳躍）
+            if (hurdleSet.has(key)) {
+              roundRectPath(ctx, x + 3, y + 3, cell - 6, cell - 6, 8);
+              ctx.fillStyle = '#ffedd5';
+              ctx.fill();
+              ctx.strokeStyle = '#f97316';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+
+              // 雷射橫條
+              ctx.fillStyle = '#fb923c';
+              ctx.fillRect(x + 8, y + cell * 0.22, cell - 16, 4);
+              ctx.fillRect(x + 8, y + cell * 0.74, cell - 16, 4);
+              ctx.font = `${Math.floor(cell * 0.38)}px sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('⚡', x + cell / 2, y + cell / 2);
+            }
+
+            // 綠色開關
+            if (switchSet.has(key)) {
+              const pressed = state.gatesOpen;
+              ctx.beginPath();
+              ctx.arc(x + cell / 2, y + cell / 2, cell * 0.34, 0, Math.PI * 2);
+              ctx.fillStyle = pressed ? '#86efac' : '#22c55e';
+              ctx.fill();
+              ctx.lineWidth = 3;
+              ctx.strokeStyle = '#14532d';
+              ctx.stroke();
+
+              ctx.fillStyle = '#ffffff';
+              ctx.font = `900 ${Math.floor(cell * 0.24)}px sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(pressed ? 'ON' : '開關', x + cell / 2, y + cell / 2 + 1);
+            }
+
+            // 紅色雷射閘門
+            if (gateSet.has(key)) {
+              if (!state.gatesOpen) {
+                roundRectPath(ctx, x + 2, y + 2, cell - 4, cell - 4, 8);
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+                ctx.fill();
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                const glow = 0.6 + 0.4 * Math.sin(animTime * 8);
+                ctx.strokeStyle = `rgba(239, 68, 68, ${glow})`;
+                ctx.lineWidth = 4;
+                for (let i = 1; i <= 3; i++) {
+                  const ly = y + (cell * i) / 4;
+                  ctx.beginPath();
+                  ctx.moveTo(x + 5, ly);
+                  ctx.lineTo(x + cell - 5, ly);
+                  ctx.stroke();
+                }
+              } else {
+                // 已開啟的閘門（虛線安全通過）
+                roundRectPath(ctx, x + 5, y + 5, cell - 10, cell - 10, 7);
+                ctx.setLineDash([4, 4]);
+                ctx.strokeStyle = '#22c55e';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.setLineDash([]);
+              }
+            }
+
+            // 傳送門
+            lvl.portals.forEach((p) => {
+              const isA = p.a[0] === r && p.a[1] === c;
+              const isB = p.b[0] === r && p.b[1] === c;
+              if (isA || isB) {
+                const pColor = p.color === 'purple' ? '#9333ea' : '#2563eb';
+                const pLight = p.color === 'purple' ? '#e9d5ff' : '#bae6fd';
+                ctx.save();
+                ctx.translate(x + cell / 2, y + cell / 2);
+                ctx.rotate(animTime * 2.8 * (isA ? 1 : -1));
+                ctx.beginPath();
+                ctx.arc(0, 0, cell * 0.36, 0, Math.PI * 2);
+                ctx.fillStyle = pColor;
+                ctx.fill();
+                ctx.strokeStyle = pLight;
+                ctx.lineWidth = 3;
+                ctx.setLineDash([7, 5]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.arc(0, 0, cell * 0.16, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.restore();
+              }
+            });
+
+            // 能量星
+            if (starSet.has(key) && !state.collectedStars.has(key)) {
+              const floatY = Math.sin(animTime * 4 + r + c) * 3;
+              const scale = 1 + 0.07 * Math.sin(animTime * 5 + c);
+              ctx.save();
+              ctx.translate(x + cell / 2, y + cell / 2 + floatY);
+              ctx.scale(scale, scale);
+              ctx.shadowColor = 'rgba(250, 204, 21, 0.85)';
+              ctx.shadowBlur = 10;
+              drawStarShape(ctx, 0, 0, 5, cell * 0.34, cell * 0.16);
+              ctx.fillStyle = '#facc15';
+              ctx.fill();
+              ctx.lineWidth = 2;
+              ctx.strokeStyle = '#b45309';
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+        }
+      }
+
+      // 繪製機械人（平滑插值移動與旋轉）
+      const lerpSpd = state.speedMultiplier === 2 ? 0.36 : 0.22;
+      state.robot.drawX += (state.robot.c - state.robot.drawX) * lerpSpd;
+      state.robot.drawY += (state.robot.r - state.robot.drawY) * lerpSpd;
+      state.robot.drawAngle += (state.robot.targetAngle - state.robot.drawAngle) * 0.28;
+      if (state.robot.jumpArc > 0.01) state.robot.jumpArc *= 0.86;
+      else state.robot.jumpArc = 0;
+      if (Math.abs(state.robot.bumpOffset) > 0.1) state.robot.bumpOffset *= -0.7;
+      else state.robot.bumpOffset = 0;
+
+      const rx = pad + state.robot.drawX * (cell + gap) + cell / 2 + state.robot.bumpOffset;
+      const ry = pad + state.robot.drawY * (cell + gap) + cell / 2 - state.robot.jumpArc * cell * 0.42;
+      drawRobotAvatar(rx, ry, cell * (1 + state.robot.jumpArc * 0.22), state.robot.drawAngle);
+
+      // 繪製粒子特效
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life -= 0.032;
+        if (pt.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = pt.life;
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r * pt.life, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawRobotAvatar(cx, cy, cellSize, angleDeg) {
+      const av = getCurrentAvatar();
+      const s = cellSize * 0.42;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // 底部陰影
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(0, s * 0.82, s * 0.72, s * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.rotate((angleDeg * Math.PI) / 180);
+
+      // 前進方向金色箭頭（頂端）
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 1.18);
+      ctx.lineTo(s * 0.34, -s * 0.72);
+      ctx.lineTo(-s * 0.34, -s * 0.72);
+      ctx.closePath();
+      ctx.fillStyle = '#facc15';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // 角色身體
+      roundRectPath(ctx, -s * 0.75, -s * 0.65, s * 1.5, s * 1.4, s * 0.42);
+      ctx.fillStyle = av.primary;
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      // 側耳 / 裝備
+      ctx.fillStyle = av.secondary;
+      roundRectPath(ctx, -s * 0.95, -s * 0.22, s * 0.22, s * 0.5, 4);
+      ctx.fill();
+      roundRectPath(ctx, s * 0.73, -s * 0.22, s * 0.22, s * 0.5, 4);
+      ctx.fill();
+
+      // 護目鏡面板（朝上方顯示方向）
+      roundRectPath(ctx, -s * 0.55, -s * 0.48, s * 1.1, s * 0.55, s * 0.22);
+      ctx.fillStyle = av.visor;
+      ctx.fill();
+
+      // 發光雙眼
+      ctx.fillStyle = av.eye;
+      ctx.beginPath();
+      ctx.arc(-s * 0.24, -s * 0.2, s * 0.14, 0, Math.PI * 2);
+      ctx.arc(s * 0.24, -s * 0.2, s * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 眼睛高光
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-s * 0.20, -s * 0.24, s * 0.05, 0, Math.PI * 2);
+      ctx.arc(s * 0.28, -s * 0.24, s * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 胸前宣中徽章光點
+      ctx.fillStyle = av.secondary;
+      roundRectPath(ctx, -s * 0.34, s * 0.25, s * 0.68, s * 0.24, 4);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    /* ============================================================
+     * 6. 開場畫面、介面渲染與關卡選單
+     * ============================================================ */
+    function renderAvatarSelector() {
+      const grid = document.getElementById('avatarSelectorGrid');
+      grid.innerHTML = '';
+      AVATARS.forEach((av) => {
+        const selected = state.avatarId === av.id;
+        const btn = document.createElement('button');
+        btn.onclick = () => {
+          state.avatarId = av.id;
+          sfx.pop();
+          renderAvatarSelector();
+        };
+        btn.className = `btn-3d rounded-2xl p-3 border-2 flex flex-col items-center text-center transition ${
+          selected
+            ? 'bg-blue-50 border-blue-600 ring-4 ring-blue-200 shadow-md'
+            : 'bg-white border-slate-200 hover:border-sky-300'
+        }`;
+        btn.innerHTML = `
+          <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl mb-1.5 shadow-inner" style="background:${av.primary}20; border:2px solid ${av.primary}">
+            ${av.emoji}
+          </div>
+          <div class="text-xs sm:text-sm font-black text-[#0f294a]">${av.name}</div>
+          <div class="text-[10px] font-bold text-slate-500">${av.desc}</div>
+        `;
+        grid.appendChild(btn);
+      });
+    }
+
+    window.startGame = function(mode) {
+      sfx.pop();
+      state.mode = mode;
+      const inputName = document.getElementById('welcomeNameInput').value.trim();
+      if (mode === 'ranked') {
+        state.playerName = inputName || '宣中無名特工';
+      } else {
+        state.playerName = inputName || '快速試玩特工';
+      }
+
+      document.getElementById('welcomeScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('headerAvatarIcon').textContent = getCurrentAvatar().emoji;
+      document.getElementById('playerNameTag').textContent = state.playerName;
+      document.getElementById('lbNameInput').value = state.playerName;
+
+      resizeGameCanvas();
+      startTimerLoop();
+      selectLevel(state.levelIdx);
+    };
+
+    window.returnToWelcome = function() {
+      if (state.isRunning) state.stopRequested = true;
+      document.getElementById('welcomeScreen').classList.remove('hidden');
+      document.getElementById('appShell').classList.add('hidden');
+      renderAvatarSelector();
+    };
+
+    function startTimerLoop() {
+      if (state.timerHandle) return;
+      state.timerHandle = setInterval(() => {
+        if (document.getElementById('appShell').classList.contains('hidden')) return;
+        const winOpen = !document.getElementById('winModal').classList.contains('hidden');
+        if (!winOpen) {
+          state.levelElapsedSec++;
+          state.totalElapsedSec++;
+          updateHeaderStats();
+        }
+      }, 1000);
+    }
+
+    function updateHeaderStats() {
+      document.getElementById('levelTimerText').textContent = formatTime(state.levelElapsedSec);
+      document.getElementById('totalTimerText').textContent = formatTime(state.totalElapsedSec);
+      document.getElementById('totalStarsText').textContent = `${getTotalStars()}/60`;
+      document.getElementById('totalScoreText').textContent = getTotalScore().toLocaleString();
+
+      const comboPill = document.getElementById('comboPill');
+      if (state.combo >= 2) {
+        comboPill.classList.remove('hidden');
+        document.getElementById('comboText').textContent = `x${state.combo} 連擊`;
+      } else {
+        comboPill.classList.add('hidden');
+      }
+    }
+
+    function renderPalette() {
+      const lvl = LEVELS[state.levelIdx];
+      const container = document.getElementById('paletteContainer');
+      container.innerHTML = '';
+
+      lvl.available.forEach((type) => {
+        const def = BLOCK_DEFS[type];
+        const btn = document.createElement('button');
+        btn.onclick = () => addBlock(type);
+        btn.disabled = state.isRunning;
+        const spanClass = (type === 'if_blocked_right' || type === 'if_blocked_left') ? 'col-span-2 sm:col-span-3' : '';
+        btn.className = `btn-3d ${spanClass} ${def.bg} ${def.shadow} text-white font-black py-2.5 px-2.5 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5 disabled:opacity-45`;
+        btn.innerHTML = `<span class="text-base leading-none">${def.icon}</span><span>${def.label}</span>`;
+        container.appendChild(btn);
+      });
+    }
+
+    function countBlocks(list = state.program) {
+      let total = 0;
+      for (const b of list) {
+        total += 1;
+        if (b.type === 'loop' && Array.isArray(b.children)) total += countBlocks(b.children);
+      }
+      return total;
+    }
+
+    function renderWorkspace() {
+      const lvl = LEVELS[state.levelIdx];
+      const listEl = document.getElementById('workspaceList');
+      const totalUsed = countBlocks();
+
+      const parEl = document.getElementById('parCounter');
+      parEl.textContent = `已用：${totalUsed} ｜ 3星目標：≤ ${lvl.par} 塊`;
+      parEl.className = `text-xs font-black px-2.5 py-1 rounded-xl border ${
+        totalUsed > lvl.par
+          ? 'bg-amber-50 text-amber-800 border-amber-300'
+          : totalUsed > 0
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+            : 'bg-blue-50 text-blue-900 border-blue-200'
+      }`;
+
+      const targetBadge = document.getElementById('insertTargetBadge');
+      const backBtn = document.getElementById('backToMainBtn');
+      if (state.activeLoopId) {
+        targetBadge.textContent = '加入位置：紫色迴圈內 🔁';
+        targetBadge.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-300';
+        backBtn.classList.remove('hidden');
+      } else {
+        targetBadge.textContent = '加入位置：主程式';
+        targetBadge.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600';
+        backBtn.classList.add('hidden');
+      }
+
+      if (state.program.length === 0) {
+        listEl.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center text-slate-400 py-7 text-center">
+            <span class="text-3xl mb-1.5 opacity-80">🧩</span>
+            <p class="font-black text-sm text-slate-500">程式區還是空的喔！</p>
+            <p class="text-xs mt-0.5">點選上方指令積木，指揮小特工探索「${lvl.venue}」</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = '';
+      state.program.forEach((blk, idx) => {
+        listEl.appendChild(createBlockElement(blk, idx, state.program, null));
+      });
+    }
+
+    function createBlockElement(blk, idx, parentArray, parentLoopId) {
+      const def = BLOCK_DEFS[blk.type];
+      const isExec = state.executingBlockId === blk.id;
+
+      if (blk.type === 'loop') {
+        const isActive = state.activeLoopId === blk.id;
+        const wrap = document.createElement('div');
+        wrap.id = `ui-${blk.id}`;
+        wrap.onclick = (e) => {
+          e.stopPropagation();
+          if (!state.isRunning) selectLoopTarget(blk.id);
+        };
+        wrap.className = `rounded-2xl p-2 transition-all cursor-pointer border-2 ${
+          isActive ? 'bg-purple-100 border-purple-500 ring-2 ring-purple-300' : 'bg-purple-50 border-purple-300'
+        } ${isExec ? 'block-executing' : ''}`;
+
+        const header = document.createElement('div');
+        header.className = 'flex flex-wrap items-center justify-between gap-1.5 mb-1.5';
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-1.5 font-black text-purple-900 text-xs sm:text-sm';
+        left.innerHTML = `<span class="w-6 h-6 rounded-lg bg-purple-600 text-white flex items-center justify-center text-xs">🔁</span><span>重複</span>`;
+
+        const sel = document.createElement('select');
+        sel.disabled = state.isRunning;
+        sel.onclick = (e) => e.stopPropagation();
+        sel.onchange = (e) => {
+          blk.count = parseInt(e.target.value, 10);
+          invalidateStepQueue();
+          sfx.pop();
+        };
+        sel.className = 'bg-white border-2 border-purple-400 rounded-lg px-1.5 py-0.5 font-black text-purple-800 text-xs cursor-pointer';
+        [2, 3, 4, 5, 6, 8, 9, 10].forEach(n => {
+          const opt = document.createElement('option');
+          opt.value = n;
+          opt.textContent = `${n} 次`;
+          if (blk.count === n) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        left.appendChild(sel);
+
+        if (isActive) {
+          const tag = document.createElement('span');
+          tag.className = 'text-[10px] font-black bg-purple-600 text-white px-2 py-0.5 rounded-full';
+          tag.textContent = '編輯中';
+          left.appendChild(tag);
+        }
+
+        header.appendChild(left);
+        header.appendChild(createBlockControls(idx, parentArray, blk.id));
+        wrap.appendChild(header);
+
+        const inner = document.createElement('div');
+        inner.className = `pl-3 border-l-4 ${isActive ? 'border-purple-500' : 'border-purple-300'} flex flex-col gap-1.5 min-h-[36px] py-0.5`;
+        if (!blk.children || blk.children.length === 0) {
+          inner.innerHTML = `<div class="text-[11px] font-bold text-purple-400 italic py-1 px-2 bg-white/70 rounded-xl border border-dashed border-purple-300">
+            ${isActive ? '👆 點選上方積木加入到這個迴圈！' : '點一下紫色框框即可往裡面放積木'}
+          </div>`;
+        } else {
+          blk.children.forEach((child, cIdx) => {
+            inner.appendChild(createBlockElement(child, cIdx, blk.children, blk.id));
+          });
+        }
+        wrap.appendChild(inner);
+        return wrap;
+      }
+
+      const row = document.createElement('div');
+      row.id = `ui-${blk.id}`;
+      row.onclick = (e) => {
+        e.stopPropagation();
+        if (!parentLoopId && !state.isRunning) selectLoopTarget(null);
+      };
+      row.className = `flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-white font-bold text-xs sm:text-sm shadow-sm transition-all ${def.badgeBg} ${isExec ? 'block-executing' : ''}`;
+      row.innerHTML = `
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-[11px] font-black bg-black/20 w-5 h-5 rounded-full flex items-center justify-center shrink-0">${idx + 1}</span>
+          <span class="text-sm leading-none shrink-0">${def.icon}</span>
+          <span class="truncate">${def.label}</span>
+        </div>
+      `;
+      row.appendChild(createBlockControls(idx, parentArray, blk.id));
+      return row;
+    }
+
+    function createBlockControls(idx, parentArray, blkId) {
+      const box = document.createElement('div');
+      box.className = 'flex items-center gap-1 shrink-0';
+      const isLoop = parentArray[idx]?.type === 'loop';
+      const cls = isLoop ? 'bg-purple-200 hover:bg-purple-300 text-purple-900' : 'bg-white/20 hover:bg-white/35 text-white';
+
+      const mkBtn = (txt, disabled, fn, extra = '') => {
+        const b = document.createElement('button');
+        b.textContent = txt;
+        b.disabled = disabled;
+        b.className = `w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-black disabled:opacity-30 ${extra || cls}`;
+        b.onclick = (e) => { e.stopPropagation(); fn(); };
+        return b;
+      };
+
+      box.appendChild(mkBtn('▲', state.isRunning || idx === 0, () => {
+        [parentArray[idx - 1], parentArray[idx]] = [parentArray[idx], parentArray[idx - 1]];
+        invalidateStepQueue(); sfx.pop(); renderWorkspace();
+      }));
+      box.appendChild(mkBtn('▼', state.isRunning || idx === parentArray.length - 1, () => {
+        [parentArray[idx + 1], parentArray[idx]] = [parentArray[idx], parentArray[idx + 1]];
+        invalidateStepQueue(); sfx.pop(); renderWorkspace();
+      }));
+      box.appendChild(mkBtn('×', state.isRunning, () => {
+        parentArray.splice(idx, 1);
+        if (state.activeLoopId === blkId) state.activeLoopId = null;
+        invalidateStepQueue(); sfx.remove(); renderWorkspace();
+      }, isLoop ? 'bg-rose-200 hover:bg-rose-300 text-rose-800 text-sm' : 'bg-black/20 hover:bg-rose-500 text-white text-sm'));
+
+      return box;
+    }
+
+    /* ============================================================
+     * 7. 程式編輯、單步試跑與完整執行引擎
+     * ============================================================ */
+    function invalidateStepQueue() {
+      state.stepQueue = null;
+      state.stepIndex = 0;
+    }
+
+    function addBlock(type) {
+      if (state.isRunning) return;
+      if (countBlocks() >= 30) {
+        setStatus('⚠️', '積木已達上限（30塊），試著用「重複 N 次」精簡程式吧！', 'warn');
+        sfx.error();
+        return;
+      }
+      invalidateStepQueue();
+
+      if (type === 'loop') {
+        const nl = { id: nextId(), type: 'loop', count: 3, children: [] };
+        state.program.push(nl);
+        state.activeLoopId = nl.id;
+        sfx.pop();
+        renderWorkspace();
+        scrollBlockIntoView(nl.id);
+        return;
+      }
+
+      const nb = { id: nextId(), type };
+      if (state.activeLoopId) {
+        const target = state.program.find(b => b.id === state.activeLoopId);
+        if (target) target.children.push(nb);
+        else { state.activeLoopId = null; state.program.push(nb); }
+      } else {
+        state.program.push(nb);
+      }
+
+      sfx.pop();
+      renderWorkspace();
+      scrollBlockIntoView(nb.id);
+    }
+
+    window.selectLoopTarget = function(loopId) {
+      if (state.isRunning) return;
+      state.activeLoopId = loopId;
+      renderWorkspace();
+    };
+
+    window.handleWorkspaceBgClick = function(e) {
+      if (e.target.id === 'workspaceList' && !state.isRunning) {
+        state.activeLoopId = null;
+        renderWorkspace();
+      }
+    };
+
+    function scrollBlockIntoView(id) {
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`ui-${id}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
+
+    window.clearWorkspace = function() {
+      if (state.isRunning) return;
+      state.program = [];
+      state.activeLoopId = null;
+      invalidateStepQueue();
+      sfx.remove();
+      resetRobotOnly(false);
+      renderWorkspace();
+    };
+
+    function selectLevel(idx) {
+      if (state.isRunning) state.stopRequested = true;
+      state.levelIdx = idx;
+      state.program = [];
+      state.activeLoopId = null;
+      state.executingBlockId = null;
+      state.levelElapsedSec = 0;
+      state.hadErrorThisLevel = false;
+      invalidateStepQueue();
+
+      const lvl = LEVELS[idx];
+      const ch = CHAPTERS.find(c => c.id === lvl.chapter);
+      document.getElementById('venueEmoji').textContent = lvl.emoji;
+      document.getElementById('chapterBadge').textContent = ch.name;
+      document.getElementById('levelNumBadge').textContent = `Lv ${lvl.id} / 20`;
+      document.getElementById('venueNameTitle').textContent = lvl.venue;
+      document.getElementById('venueIntroText').textContent = lvl.intro;
+      document.getElementById('legendWall').textContent = `${lvl.wallIcon} ${lvl.venue}障礙`;
+
+      resetRobotOnly(false);
+      renderPalette();
+      renderWorkspace();
+      updateHeaderStats();
+    }
+
+    window.resetRobotOnly = function(playSound = true) {
+      if (state.isRunning) state.stopRequested = true;
+      const lvl = LEVELS[state.levelIdx];
+      const startAngle = DIRS[lvl.start.dir].angle;
+      state.robot = {
+        r: lvl.start.r,
+        c: lvl.start.c,
+        dir: lvl.start.dir,
+        drawX: lvl.start.c,
+        drawY: lvl.start.r,
+        drawAngle: startAngle,
+        targetAngle: startAngle,
+        jumpArc: 0,
+        bumpOffset: 0
+      };
+      state.collectedStars = new Set();
+      state.gatesOpen = false;
+      state.executingBlockId = null;
+      invalidateStepQueue();
+      updateStarsLeftUI();
+      if (playSound) sfx.pop();
+      renderWorkspace();
+      setStatus('🎯', lvl.mission, 'info');
+    };
+
+    function updateStarsLeftUI() {
+      const lvl = LEVELS[state.levelIdx];
+      document.getElementById('starsLeftCount').textContent = Math.max(0, lvl.stars.length - state.collectedStars.size);
+    }
+
+    function setStatus(icon, text, tone = 'info') {
+      document.getElementById('statusIcon').textContent = icon;
+      document.getElementById('statusText').textContent = text;
+      const map = {
+        info: 'bg-sky-50 border-sky-200 text-[#0f294a]',
+        running: 'bg-blue-50 border-blue-300 text-blue-950',
+        success: 'bg-emerald-50 border-emerald-300 text-emerald-950',
+        warn: 'bg-amber-50 border-amber-300 text-amber-950',
+        error: 'bg-rose-50 border-rose-300 text-rose-950'
+      };
+      document.getElementById('statusBanner').className = `rounded-2xl px-3.5 py-2.5 border flex items-center gap-2.5 transition-colors ${map[tone] || map.info}`;
+    }
+
+    function flattenProgram() {
+      const steps = [];
+      for (const blk of state.program) {
+        if (blk.type === 'loop') {
+          const times = blk.count || 2;
+          for (let i = 0; i < times; i++) {
+            for (const ch of (blk.children || [])) {
+              steps.push({ id: ch.id, type: ch.type });
+            }
+          }
+        } else {
+          steps.push({ id: blk.id, type: blk.type });
+        }
+      }
+      return steps;
+    }
+
+    function isCellBlockedForWalk(r, c, lvl) {
+      if (r < 0 || r >= 6 || c < 0 || c >= 6) return true;
+      const key = `${r},${c}`;
+      if (lvl.walls.some(([wr, wc]) => wr === r && wc === c)) return true;
+      if (lvl.hurdles.some(([hr, hc]) => hr === r && hc === c)) return true;
+      if (lvl.pits.some(([pr, pc]) => pr === r && pc === c)) return true;
+      if (!state.gatesOpen && lvl.gates.some(([gr, gc]) => gr === r && gc === c)) return true;
+      return false;
+    }
+
+    function executeOneStepLogic(step) {
+      const lvl = LEVELS[state.levelIdx];
+      const d = DIRS[state.robot.dir];
+
+      if (step.type === 'left') {
+        state.robot.dir = (state.robot.dir + 3) % 4;
+        state.robot.targetAngle -= 90;
+        sfx.turn();
+        return { ok: true, won: false };
+      }
+      if (step.type === 'right') {
+        state.robot.dir = (state.robot.dir + 1) % 4;
+        state.robot.targetAngle += 90;
+        sfx.turn();
+        return { ok: true, won: false };
+      }
+      if (step.type === 'if_blocked_right' || step.type === 'if_blocked_left') {
+        const nr = state.robot.r + d.dr;
+        const nc = state.robot.c + d.dc;
+        if (isCellBlockedForWalk(nr, nc, lvl)) {
+          if (step.type === 'if_blocked_right') {
+            state.robot.dir = (state.robot.dir + 1) % 4;
+            state.robot.targetAngle += 90;
+            setStatus('🚧', 'AI 感應到前方受阻，自動右轉！', 'running');
+          } else {
+            state.robot.dir = (state.robot.dir + 3) % 4;
+            state.robot.targetAngle -= 90;
+            setStatus('🚧', 'AI 感應到前方受阻，自動左轉！', 'running');
+          }
+          sfx.turn();
+        } else {
+          sfx.check();
+        }
+        return { ok: true, won: false };
+      }
+      if (step.type === 'forward') {
+        const nr = state.robot.r + d.dr;
+        const nc = state.robot.c + d.dc;
+        if (nr < 0 || nr >= 6 || nc < 0 || nc >= 6) return { ok: false, msg: '哎呀！小特工差點走出地圖邊界了！' };
+        if (lvl.walls.some(([wr, wc]) => wr === nr && wc === nc)) return { ok: false, msg: `哎呀！撞到${lvl.venue}的障礙物 ${lvl.wallIcon} 了！` };
+        if (lvl.hurdles.some(([hr, hc]) => hr === nr && hc === nc)) return { ok: false, msg: '前方有能量欄 ⚡，不能直接走，請用「跳躍」跨過！' };
+        if (lvl.pits.some(([pr, pc]) => pr === nr && pc === nc)) return { ok: false, msg: '小心發光水域裂縫 🌊！必須使用「跳躍」飛越喔！' };
+        if (!state.gatesOpen && lvl.gates.some(([gr, gc]) => gr === nr && gc === nc)) return { ok: false, msg: '紅色雷射閘門 🔴 封鎖中！請先踩下綠色開關 🟢 解除！' };
+
+        state.robot.r = nr;
+        state.robot.c = nc;
+        sfx.step();
+      }
+      if (step.type === 'jump') {
+        const mr = state.robot.r + d.dr;
+        const mc = state.robot.c + d.dc;
+        const lr = state.robot.r + d.dr * 2;
+        const lc = state.robot.c + d.dc * 2;
+
+        if (mr >= 0 && mr < 6 && mc >= 0 && mc < 6) {
+          if (lvl.walls.some(([wr, wc]) => wr === mr && wc === mc)) return { ok: false, msg: `障礙物 ${lvl.wallIcon} 太高了，跳不過去喔！` };
+          if (!state.gatesOpen && lvl.gates.some(([gr, gc]) => gr === mr && gc === mc)) return { ok: false, msg: '雷射光牆 🔴 無法跳躍，請先踩下綠色開關！' };
+        }
+        if (lr < 0 || lr >= 6 || lc < 0 || lc >= 6) return { ok: false, msg: '哎呀！跳得太遠，飛出地圖邊界了！' };
+        if (isCellBlockedForWalk(lr, lc, lvl)) return { ok: false, msg: '降落點有障礙或危險，調整一下起跳位置吧！' };
+
+        state.robot.r = lr;
+        state.robot.c = lc;
+        state.robot.jumpArc = 1;
+        sfx.jump();
+      }
+
+      // 落地後檢查機關：1. 綠色開關
+      if (!state.gatesOpen && lvl.switches.some(([sr, sc]) => sr === state.robot.r && sc === state.robot.c)) {
+        state.gatesOpen = true;
+        sfx.switchOn();
+        spawnParticles(state.robot.r, state.robot.c, '#4ade80', 22, 4);
+        lvl.gates.forEach(([gr, gc]) => spawnParticles(gr, gc, '#f87171', 20, 3.5));
+        setStatus('🟢', '成功啟動綠色開關！紅色雷射閘門已解除！', 'success');
+      }
+
+      // 2. 收集能量星（落地位置）
+      const posKey = `${state.robot.r},${state.robot.c}`;
+      if (lvl.stars.some(([sr, sc]) => sr === state.robot.r && sc === state.robot.c) && !state.collectedStars.has(posKey)) {
+        state.collectedStars.add(posKey);
+        sfx.star();
+        spawnParticles(state.robot.r, state.robot.c, '#facc15', 24, 4.2);
+        updateStarsLeftUI();
+        if (state.collectedStars.size === lvl.stars.length) {
+          return { ok: true, won: true };
+        }
+      }
+
+      // 3. 傳送門檢查
+      for (const p of lvl.portals) {
+        let dest = null;
+        if (p.a[0] === state.robot.r && p.a[1] === state.robot.c) dest = p.b;
+        else if (p.b[0] === state.robot.r && p.b[1] === state.robot.c) dest = p.a;
+        if (dest) {
+          const pCol = p.color === 'purple' ? '#c084fc' : '#38bdf8';
+          spawnParticles(state.robot.r, state.robot.c, pCol, 24, 4.5);
+          state.robot.r = dest[0];
+          state.robot.c = dest[1];
+          state.robot.drawX = dest[1];
+          state.robot.drawY = dest[0];
+          sfx.portal();
+          spawnParticles(dest[0], dest[1], pCol, 24, 4.5);
+          setStatus('🌀', '咻！透過傳送門瞬間移動到目標區域！', 'running');
+          break;
+        }
+      }
+
+      return { ok: true, won: false };
+    }
+
+    function setRunUI(running) {
+      state.isRunning = running;
+      const runBtn = document.getElementById('runBtn');
+      const icon = document.getElementById('runBtnIcon');
+      const txt = document.getElementById('runBtnText');
+      if (running) {
+        runBtn.className = 'btn-3d col-span-2 sm:col-span-5 py-3 px-3 rounded-2xl font-black text-sm sm:text-base text-white bg-gradient-to-r from-rose-500 to-red-500 shadow-[0_4px_0_#9f1239] flex items-center justify-center gap-1.5';
+        icon.textContent = '⏹';
+        txt.textContent = '停止執行';
+      } else {
+        runBtn.className = 'btn-3d col-span-2 sm:col-span-5 py-3 px-3 rounded-2xl font-black text-sm sm:text-base text-white bg-gradient-to-r from-emerald-500 to-green-500 shadow-[0_4px_0_#15803d] flex items-center justify-center gap-1.5';
+        icon.textContent = '▶';
+        txt.textContent = '執行程式';
+      }
+      document.getElementById('stepBtn').disabled = running;
+      document.getElementById('clearBtn').disabled = running;
+      renderPalette();
+      renderWorkspace();
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    window.toggleRunProgram = async function() {
+      if (state.isRunning) {
+        state.stopRequested = true;
+        return;
+      }
+      const steps = flattenProgram();
+      if (steps.length === 0) {
+        sfx.error();
+        setStatus('🧩', '程式區還是空的（或紫色迴圈裡沒有積木），快點選積木加入吧！', 'warn');
+        return;
+      }
+
+      resetRobotOnly(false);
+      state.stopRequested = false;
+      state.activeLoopId = null;
+      setRunUI(true);
+      setStatus('🚀', `小特工出發探索「${LEVELS[state.levelIdx].venue}」！`, 'running');
+
+      await sleep(state.speedMultiplier === 2 ? 120 : 200);
+      let crashed = false;
+      let won = false;
+
+      for (const step of steps) {
+        if (state.stopRequested) break;
+        state.executingBlockId = step.id;
+        renderWorkspace();
+        scrollBlockIntoView(step.id);
+
+        const res = executeOneStepLogic(step);
+        if (!res.ok) {
+          state.hadErrorThisLevel = true;
+          state.combo = 0;
+          updateHeaderStats();
+          state.robot.bumpOffset = 10;
+          sfx.error();
+          setStatus('💥', res.msg, 'error');
+          crashed = true;
+          await sleep(420);
+          break;
+        }
+        if (res.won) {
+          won = true;
+          await sleep(240);
+          break;
+        }
+        await sleep(state.speedMultiplier === 2 ? 200 : 380);
+      }
+
+      state.executingBlockId = null;
+      setRunUI(false);
+
+      if (won) {
+        handleLevelWin();
+      } else if (!crashed && !state.stopRequested) {
+        state.hadErrorThisLevel = true;
+        state.combo = 0;
+        updateHeaderStats();
+        sfx.error();
+        setStatus('🤔', '程式執行完畢，但還有能量星沒收集完喔！試著用「單步試跑」檢查一下！', 'warn');
+      } else if (state.stopRequested) {
+        setStatus('⏹', '已停止執行，你可以隨時修改積木！', 'info');
+      }
+    };
+
+    // 單步試跑（逐格除錯）
+    window.runSingleStep = function() {
+      if (state.isRunning) return;
+      if (!state.stepQueue) {
+        const steps = flattenProgram();
+        if (steps.length === 0) {
+          sfx.error();
+          setStatus('🧩', '請先加入積木再使用單步試跑喔！', 'warn');
+          return;
+        }
+        resetRobotOnly(false);
+        state.stepQueue = steps;
+        state.stepIndex = 0;
+      }
+
+      if (state.stepIndex >= state.stepQueue.length) {
+        sfx.error();
+        setStatus('👣', '單步試跑已到最後一步！點「重置」可從頭除錯，或再加積木。', 'warn');
+        invalidateStepQueue();
+        return;
+      }
+
+      const step = state.stepQueue[state.stepIndex++];
+      state.executingBlockId = step.id;
+      renderWorkspace();
+      scrollBlockIntoView(step.id);
+
+      const res = executeOneStepLogic(step);
+      if (!res.ok) {
+        state.hadErrorThisLevel = true;
+        state.combo = 0;
+        updateHeaderStats();
+        state.robot.bumpOffset = 10;
+        sfx.error();
+        setStatus('💥', `第 ${state.stepIndex} 步出錯：${res.msg}`, 'error');
+        invalidateStepQueue();
+        return;
+      }
+
+      if (res.won) {
+        state.executingBlockId = null;
+        invalidateStepQueue();
+        renderWorkspace();
+        handleLevelWin();
+      } else {
+        setStatus('👣', `單步除錯中：已執行第 ${state.stepIndex} / ${state.stepQueue.length} 步`, 'running');
+      }
+    };
+
+    /* ============================================================
+     * 8. 過關計分、連擊、排行榜與證書邏輯
+     * ============================================================ */
+    function handleLevelWin() {
+      const lvl = LEVELS[state.levelIdx];
+      const used = countBlocks();
+
+      let stars = 1;
+      if (used <= lvl.par) stars = 3;
+      else if (used <= lvl.par + 3) stars = 2;
+
+      // 連擊計算
+      if (!state.hadErrorThisLevel) state.combo++;
+      else state.combo = 1;
+
+      // 計分公式：基礎分 + 星級獎勵 + 速度加分 + 零失誤連擊加成
+      const baseScore = 500 + lvl.chapter * 150;
+      const starBonus = stars === 3 ? 400 : (stars === 2 ? 200 : 50);
+      const speedBonus = Math.max(0, 300 - state.levelElapsedSec * 5);
+      const comboBonus = (state.combo >= 2) ? state.combo * 80 : 0;
+      const levelScore = baseScore + starBonus + speedBonus + comboBonus;
+
+      if (stars > (state.progressStars[lvl.id] || 0)) state.progressStars[lvl.id] = stars;
+      if (levelScore > (state.progressScores[lvl.id] || 0)) state.progressScores[lvl.id] = levelScore;
+
+      updateHeaderStats();
+      sfx.win();
+      launchConfetti();
+      setStatus('🎉', `太棒了！征服「${lvl.venue}」，獲得 ${stars} 顆星與 ${levelScore} 分！`, 'success');
+
+      // 排行榜模式下自動同步成績
+      if (state.mode === 'ranked') {
+        autoSyncCurrentScore();
+      }
+
+      // 填入過關彈窗
+      document.getElementById('winVenueTag').textContent = `Lv ${lvl.id} · ${lvl.venue} 通關成功！`;
+      const starsRow = document.getElementById('winStarsRow');
+      starsRow.innerHTML = '';
+      for (let i = 1; i <= 3; i++) {
+        const sp = document.createElement('span');
+        sp.textContent = i <= stars ? '⭐' : '☆';
+        sp.className = i <= stars ? 'star-pop inline-block' : 'text-slate-300 inline-block';
+        sp.style.animationDelay = `${(i - 1) * 0.13}s`;
+        starsRow.appendChild(sp);
+      }
+
+      document.getElementById('winScoreBox').innerHTML = `
+        <div>🧩 使用積木：<span class="text-blue-800">${used} 塊</span>（3星≤${lvl.par}）</div>
+        <div>⏱️ 本關耗時：<span class="text-blue-800">${formatTime(state.levelElapsedSec)}</span></div>
+        <div>⚡ 速度＋星級：<span class="text-emerald-700">+${starBonus + speedBonus}</span></div>
+        <div>🔥 連擊加成：<span class="text-rose-600">+${comboBonus}（x${state.combo}）</span></div>
+        <div class="col-span-2 pt-1 border-t border-amber-200 text-center text-base font-black text-[#0f294a]">
+          本關總得分：💎 ${levelScore.toLocaleString()} 分
+        </div>
+      `;
+
+      document.getElementById('winConceptTitle').textContent = lvl.conceptTitle;
+      document.getElementById('winConceptDesc').textContent = lvl.conceptDesc;
+
+      const nextBtn = document.getElementById('nextLevelBtn');
+      nextBtn.textContent = (state.levelIdx === LEVELS.length - 1) ? '領取宣中榮譽證書 🎓' : `前往 ${LEVELS[state.levelIdx + 1].venue} ➔`;
+
+      openModal('winModal');
+    }
+
+    function autoSyncCurrentScore() {
+      const uid = currentUser ? currentUser.uid : state.sessionUid;
+      uploadScoreToBoard({
+        id: uid,
+        name: state.playerName || '宣中探索小特工',
+        avatarId: state.avatarId,
+        cleared: getClearedCount(),
+        stars: getTotalStars(),
+        score: getTotalScore(),
+        totalSec: state.totalElapsedSec
+      });
+    }
+
+    window.uploadMyScore = async function() {
+      const inputName = document.getElementById('lbNameInput').value.trim();
+      if (inputName) {
+        state.playerName = inputName;
+        document.getElementById('playerNameTag').textContent = state.playerName;
+      }
+      const uid = currentUser ? currentUser.uid : state.sessionUid;
+      const btn = document.getElementById('uploadScoreBtn');
+      const fb = document.getElementById('uploadFeedback');
+      btn.disabled = true;
+      btn.textContent = '上傳中...';
+
+      await uploadScoreToBoard({
+        id: uid,
+        name: state.playerName || '宣中探索小特工',
+        avatarId: state.avatarId,
+        cleared: getClearedCount(),
+        stars: getTotalStars(),
+        score: getTotalScore(),
+        totalSec: state.totalElapsedSec
+      });
+
+      sfx.win();
+      btn.disabled = false;
+      btn.textContent = '📤 上傳目前成績';
+      fb.textContent = '✅ 已成功更新至「宣道中學特工榮譽榜」！';
+      fb.classList.remove('hidden');
+      setTimeout(() => fb.classList.add('hidden'), 3200);
+    };
+
+    function renderLeaderboardUI() {
+      document.getElementById('myLbSummary').textContent =
+        `${getClearedCount()} 關 · ${getTotalStars()}⭐ · ${getTotalScore().toLocaleString()} 分`;
+
+      const sorted = [...leaderboardData].sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        if (b.stars !== a.stars) return b.stars - a.stars;
+        return (a.totalSec || 9999) - (b.totalSec || 9999);
+      });
+
+      // 前三名頒獎台（順序：第2、第1、第3）
+      const podium = document.getElementById('podiumContainer');
+      const order = [1, 0, 2];
+      const heights = ['h-24 bg-slate-100 border-slate-300', 'h-28 bg-amber-100 border-amber-400', 'h-20 bg-orange-50 border-orange-300'];
+      const medals = ['🥈', '🥇', '🥉'];
+
+      podium.innerHTML = '';
+      order.forEach((rankIdx, colIdx) => {
+        const item = sorted[rankIdx];
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border-2 p-2 flex flex-col items-center justify-end text-center shadow-sm ${heights[colIdx]}`;
+        if (item) {
+          const av = AVATARS.find(a => a.id === item.avatarId) || AVATARS[0];
+          card.innerHTML = `
+            <div class="text-xl leading-none">${medals[colIdx]} ${av.emoji}</div>
+            <div class="text-xs font-black text-[#0f294a] truncate w-full mt-1">${escapeHtml(item.name)}</div>
+            <div class="text-[11px] font-black text-blue-700">${item.score.toLocaleString()} 分</div>
+            <div class="text-[10px] font-bold text-amber-700">${item.cleared}關 · ${item.stars}⭐</div>
+          `;
+        } else {
+          card.innerHTML = `<div class="text-lg opacity-40">${medals[colIdx]}</div><div class="text-[11px] text-slate-400 font-bold">虛位以待</div>`;
+        }
+        podium.appendChild(card);
+      });
+
+      // 表格
+      const tbody = document.getElementById('lbTableBody');
+      tbody.innerHTML = '';
+      const myUid = currentUser ? currentUser.uid : state.sessionUid;
+      sorted.slice(0, 30).forEach((item, idx) => {
+        const av = AVATARS.find(a => a.id === item.avatarId) || AVATARS[0];
+        const isMe = item.id === myUid;
+        const tr = document.createElement('tr');
+        tr.className = isMe ? 'bg-sky-50' : 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-2 px-2.5 font-black text-[#0f294a]">#${idx + 1}</td>
+          <td class="py-2 px-2.5 flex items-center gap-1.5">
+            <span>${av.emoji}</span>
+            <span class="truncate max-w-[120px] sm:max-w-[160px]">${escapeHtml(item.name)}</span>
+            ${isMe ? '<span class="text-[10px] bg-blue-600 text-white px-1.5 py-0.5 rounded-full">我</span>' : ''}
+          </td>
+          <td class="py-2 px-2 text-center">${item.cleared}/20</td>
+          <td class="py-2 px-2 text-center text-amber-600">${item.stars}⭐</td>
+          <td class="py-2 px-2.5 text-right font-black text-blue-800">${item.score.toLocaleString()}</td>
+          <td class="py-2 px-2.5 text-right text-slate-500 hidden sm:table-cell">${formatTime(item.totalSec || 0)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+    }
+
+    /* ============================================================
+     * 9. 彈窗控制：20關選單、提示、排行榜、證書
+     * ============================================================ */
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+    window.closeModal = function(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    };
+
+    window.openLevelSelectModal = function() {
+      sfx.pop();
+      const wrap = document.getElementById('levelSelectContent');
+      wrap.innerHTML = '';
+
+      CHAPTERS.forEach((ch) => {
+        const sec = document.createElement('div');
+        sec.className = 'bg-slate-50 border border-slate-200 rounded-2xl p-3';
+        sec.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-1 mb-2.5">
+            <span class="text-xs sm:text-sm font-black text-white px-3 py-1 rounded-full bg-gradient-to-r ${ch.color}">${ch.name}</span>
+            <span class="text-xs font-bold text-slate-500">${ch.desc}</span>
+          </div>
+        `;
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-2 sm:grid-cols-5 gap-2';
+
+        LEVELS.filter(l => l.chapter === ch.id).forEach((lvl) => {
+          const stars = state.progressStars[lvl.id] || 0;
+          const isCur = LEVELS[state.levelIdx].id === lvl.id;
+          const btn = document.createElement('button');
+          btn.onclick = () => {
+            sfx.pop();
+            closeModal('levelSelectModal');
+            selectLevel(lvl.id - 1);
+          };
+          btn.className = `btn-3d rounded-2xl p-2.5 border-2 text-left transition flex flex-col justify-between ${
+            isCur
+              ? 'bg-blue-600 text-white border-blue-800 shadow-[0_3px_0_#1e3a8a]'
+              : stars > 0
+                ? 'bg-emerald-50 text-[#0f294a] border-emerald-300 hover:bg-emerald-100'
+                : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'
+          }`;
+          const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+          btn.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-black opacity-80">Lv ${lvl.id}</span>
+              <span class="text-lg leading-none">${lvl.emoji}</span>
+            </div>
+            <div class="text-xs font-black mt-1 truncate">${lvl.venue}</div>
+            <div class="text-xs tracking-tighter mt-0.5 ${isCur ? 'text-amber-300' : (stars > 0 ? 'text-amber-500' : 'text-slate-300')}">${starStr}</div>
+          `;
+          grid.appendChild(btn);
+        });
+
+        sec.appendChild(grid);
+        wrap.appendChild(sec);
+      });
+
+      openModal('levelSelectModal');
+    };
+
+    window.openHintModal = function() {
+      sfx.pop();
+      document.getElementById('hintContent').textContent = LEVELS[state.levelIdx].hint;
+      openModal('hintModal');
+    };
+
+    window.openLeaderboardModal = function() {
+      sfx.pop();
+      document.getElementById('lbNameInput').value = state.playerName;
+      renderLeaderboardUI();
+      openModal('leaderboardModal');
+    };
+
+    window.openCertificateModal = function() {
+      sfx.win();
+      launchConfetti();
+      const cleared = getClearedCount();
+      const stars = getTotalStars();
+      const score = getTotalScore();
+
+      let rank = '宣中編程探索新星';
+      if (cleared === 20 && stars >= 50) rank = '宣道中學傳奇創科大師';
+      else if (cleared >= 15) rank = '宣中金牌 AI 小特工';
+      else if (cleared >= 8) rank = '宣中銀牌邏輯小先鋒';
+
+      document.getElementById('certNameInput').value = state.playerName;
+      document.getElementById('certDisplayName').textContent = state.playerName || '宣中探索小特工';
+      document.getElementById('certStarsDisplay').textContent = `${cleared}關 · ${stars}/60⭐`;
+      document.getElementById('certScoreDisplay').textContent = `${score.toLocaleString()} 分`;
+      document.getElementById('certTimeDisplay').textContent = formatTime(state.totalElapsedSec);
+      document.getElementById('certRankDisplay').textContent = `榮譽稱號：${rank}`;
+
+      const now = new Date();
+      document.getElementById('certDateDisplay').textContent =
+        `頒發日期：${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日`;
+
+      // 渲染 6 枚宣道中學校園勳章
+      const grid = document.getElementById('certBadgesGrid');
+      grid.innerHTML = '';
+      let unlockedCount = 0;
+      ACHIEVEMENTS.forEach((ach) => {
+        const unlocked = ach.check(state.progressStars);
+        if (unlocked) unlockedCount++;
+        const card = document.createElement('div');
+        card.title = ach.desc;
+        card.className = `rounded-2xl p-2 border flex flex-col items-center text-center ${
+          unlocked
+            ? 'bg-amber-50 border-amber-300 text-[#0f294a] shadow-sm'
+            : 'bg-slate-100 border-slate-200 text-slate-400 opacity-55 grayscale'
+        }`;
+        card.innerHTML = `
+          <span class="text-xl leading-none mb-1">${ach.icon}</span>
+          <span class="text-[10px] font-black leading-tight">${ach.name}</span>
+        `;
+        grid.appendChild(card);
+      });
+      document.getElementById('badgeCountText').textContent = unlockedCount;
+
+      openModal('certModal');
+    };
+
+    window.updateCertName = function() {
+      const val = document.getElementById('certNameInput').value.trim();
+      state.playerName = val || '宣中探索小特工';
+      document.getElementById('certDisplayName').textContent = state.playerName;
+      document.getElementById('playerNameTag').textContent = state.playerName;
+    };
+
+    window.retryCurrentLevel = function() {
+      closeModal('winModal');
+      state.levelElapsedSec = 0;
+      state.hadErrorThisLevel = false;
+      resetRobotOnly(true);
+    };
+
+    window.goToNextLevel = function() {
+      closeModal('winModal');
+      if (state.levelIdx < LEVELS.length - 1) {
+        selectLevel(state.levelIdx + 1);
+      } else {
+        openCertificateModal();
+      }
+    };
+
+    window.toggleMute = function() {
+      sfx.muted = !sfx.muted;
+      document.getElementById('muteBtn').textContent = sfx.muted ? '🔇' : '🔊';
+      if (!sfx.muted) sfx.pop();
+    };
+
+    window.toggleBgm = function() {
+      const btn = document.getElementById('bgmBtn');
+      if (sfx.bgmOn) {
+        sfx.stopBgm();
+        btn.className = 'btn-3d w-9 h-9 bg-slate-100 hover:bg-slate-200 text-slate-400 border border-slate-200 rounded-xl text-sm font-black shadow-[0_3px_0_#cbd5e1]';
+      } else {
+        sfx.startBgm();
+        btn.className = 'btn-3d w-9 h-9 bg-indigo-500 hover:bg-indigo-600 text-white border border-indigo-600 rounded-xl text-sm font-black shadow-[0_3px_0_#3730a3]';
+      }
+    };
+
+    window.toggleSpeed = function() {
+      state.speedMultiplier = state.speedMultiplier === 1 ? 2 : 1;
+      document.getElementById('speedBtn').textContent = `${state.speedMultiplier}x`;
+      sfx.pop();
+    };
+
+    /* ============================================================
+     * 10. 全螢幕煙火彩帶特效（Canvas Confetti）
+     * ============================================================ */
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiPieces = [];
+    let confettiAnimId = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+
+    function launchConfetti() {
+      resizeConfetti();
+      const colors = ['#facc15', '#38bdf8', '#2563eb', '#4ade80', '#f472b6', '#fb923c'];
+      for (let i = 0; i < 95; i++) {
+        confettiPieces.push({
+          x: window.innerWidth * (0.2 + Math.random() * 0.6),
+          y: window.innerHeight * 0.42,
+          vx: (Math.random() - 0.5) * 15,
+          vy: -Math.random() * 14 - 5,
+          size: Math.random() * 8 + 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          life: 1
+        });
+      }
+      if (!confettiAnimId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiPieces.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.36;
+        p.rot += p.vRot;
+        p.life -= 0.011;
+        cCtx.save();
+        cCtx.globalAlpha = Math.max(0, p.life);
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rot * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        cCtx.restore();
+      });
+      confettiPieces = confettiPieces.filter(p => p.life > 0 && p.y < confettiCanvas.height + 20);
+      if (confettiPieces.length > 0) confettiAnimId = requestAnimationFrame(animateConfetti);
+      else confettiAnimId = null;
+    }
+
+    /* ============================================================
+     * 11. 應用程式啟動初始化
+     * ============================================================ */
+    window.onload = function () {
+      resizeConfetti();
+      resizeGameCanvas();
+      renderAvatarSelector();
+      initFirebaseLeaderboard();
+      requestAnimationFrame(renderGameCanvasLoop);
+    };
+  </script>
+</body>
+</html>
